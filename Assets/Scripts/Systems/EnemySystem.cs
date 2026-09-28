@@ -10,6 +10,7 @@ public class Enemy
     public float Health;
     public float AttackTimer;
     public Troop Target;
+    public UnitFeedback Feedback = new UnitFeedback();
 
     public bool IsAlive { get { return Health > 0f; } }
 }
@@ -24,6 +25,7 @@ public interface IEnemySpawner
 public class EnemySystem : IUpdatable, IEnemySpawner
 {
     private Nexus nexus;
+    private HealthBars bars;
     private Transform poolParent;
     private List<Enemy> enemies = new List<Enemy>();
     private Dictionary<EnemyConfig, Pool> pools = new Dictionary<EnemyConfig, Pool>();
@@ -34,9 +36,10 @@ public class EnemySystem : IUpdatable, IEnemySpawner
 
     public event Action<EnemyConfig> EnemyKilled;
 
-    public EnemySystem(Nexus nexus, Transform poolParent)
+    public EnemySystem(Nexus nexus, HealthBars bars, Transform poolParent)
     {
         this.nexus = nexus;
+        this.bars = bars;
         this.poolParent = poolParent;
     }
 
@@ -47,6 +50,8 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         enemy.Position = position;
         enemy.Health = config.MaxHealth;
         enemy.View = GetPool(config).Get(position);
+        enemy.Feedback.Attach(enemy.View, bars);
+        enemy.Feedback.SetMaxHealth(enemy.Health);
         enemies.Add(enemy);
     }
 
@@ -77,6 +82,9 @@ public class EnemySystem : IUpdatable, IEnemySpawner
                 if (MoveTo(enemy, nexus.Position, nexus.Radius, deltaTime) && ReadyToAttack(enemy, deltaTime))
                     nexus.TakeDamage(enemy.Config.Damage);
             }
+
+            // flash si recibió daño + actualizar su barra
+            enemy.Feedback.Tick(deltaTime, enemy.Health, enemy.Position, bars);
         }
     }
 
@@ -105,6 +113,7 @@ public class EnemySystem : IUpdatable, IEnemySpawner
     private void Kill(int index)
     {
         Enemy enemy = enemies[index];
+        enemy.Feedback.Detach(bars);
         GetPool(enemy.Config).Release(enemy.View);
         enemies.RemoveAt(index);
         EnemyKilled?.Invoke(enemy.Config);
@@ -116,6 +125,7 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         {
             Enemy enemy = enemies[i];
             enemy.Health = 0f; // así nadie sigue apuntándole
+            enemy.Feedback.Detach(bars);
             GetPool(enemy.Config).Release(enemy.View);
         }
         enemies.Clear();

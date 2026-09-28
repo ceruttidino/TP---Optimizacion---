@@ -10,6 +10,7 @@ public class Troop
     public float Damage;
     public float AttackTimer;
     public Enemy Target; // enemigo al que va
+    public UnitFeedback Feedback = new UnitFeedback();
 
     public bool IsAlive { get { return Health > 0f; } }
 }
@@ -20,6 +21,7 @@ public class TroopSystem : IUpdatable
     private Inventory inventory;
     private TroopUpgrades upgrades;
     private ProjectileSystem projectiles;
+    private HealthBars bars;
     private Transform poolParent;
     private List<Troop> troops = new List<Troop>();
     private Dictionary<TroopConfig, Pool> pools = new Dictionary<TroopConfig, Pool>();
@@ -27,11 +29,12 @@ public class TroopSystem : IUpdatable
     public bool IsActive { get; set; }
     public List<Troop> Troops { get { return troops; } }
 
-    public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, Transform poolParent)
+    public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, HealthBars bars, Transform poolParent)
     {
         this.inventory = inventory;
         this.upgrades = upgrades;
         this.projectiles = projectiles;
+        this.bars = bars;
         this.poolParent = poolParent;
     }
 
@@ -45,6 +48,7 @@ public class TroopSystem : IUpdatable
         troop.Position = position;
         troop.Health = config.MaxHealth;
         troop.View = GetPool(config).Get(position);
+        troop.Feedback.Attach(troop.View, bars);
         troops.Add(troop);
         return true;
     }
@@ -62,6 +66,7 @@ public class TroopSystem : IUpdatable
         troop.Health = troop.Config.MaxHealth * multiplier;
         troop.Damage = troop.Config.Damage * multiplier;
         troop.AttackTimer = 0f;
+        troop.Feedback.SetMaxHealth(troop.Health);
     }
 
     public void Tick(float deltaTime)
@@ -78,6 +83,9 @@ public class TroopSystem : IUpdatable
                 Die(i);
                 continue;
             }
+
+            // flash si recibió daño + actualizar su barra
+            troop.Feedback.Tick(deltaTime, troop.Health, troop.Position, bars);
 
             // Sin objetivo: se queda quieta hasta que el TargetingSystem le asigne uno
             if (troop.Target == null || !troop.Target.IsAlive)
@@ -113,6 +121,7 @@ public class TroopSystem : IUpdatable
     private void Die(int index)
     {
         Troop troop = troops[index];
+        troop.Feedback.Detach(bars);
         GetPool(troop.Config).Release(troop.View);
         inventory.Add(troop.Config, 1); // las tropas muertas vuelven al inventario
         troops.RemoveAt(index);
@@ -125,6 +134,7 @@ public class TroopSystem : IUpdatable
         {
             Troop troop = troops[i];
             troop.Health = 0f;
+            troop.Feedback.Detach(bars);
             GetPool(troop.Config).Release(troop.View);
             inventory.Add(troop.Config, 1);
         }

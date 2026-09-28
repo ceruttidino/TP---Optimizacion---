@@ -12,6 +12,7 @@ public class Bootstrap : MonoBehaviour
     [SerializeField] private int startingTroopAmount = 3;
     [SerializeField] private int startingMoney = 50;
     [SerializeField] private UIManager uiManager;
+    [SerializeField] private GameObject healthBarPrefab;
 
     private CustomUpdateManager updateManager;
     private GameFlow gameFlow;
@@ -28,6 +29,8 @@ public class Bootstrap : MonoBehaviour
     private ShopManager shopManager;
     private ScreenController screens;
     private HUDPresenter hudPresenter;
+    private HealthBars healthBars;
+    private NexusView nexusFeedback;
 
     private void Awake()
     {
@@ -35,7 +38,9 @@ public class Bootstrap : MonoBehaviour
         updateManager = new CustomUpdateManager(0.2f);
         gameFlow = new GameFlow(waves.Length);
         nexus = new Nexus(nexusView.position, 1f, nexusHealth);
-        enemies = new EnemySystem(nexus, poolParent);
+        healthBars = new HealthBars(healthBarPrefab, poolParent);
+        nexusFeedback = new NexusView(nexus, nexusView.gameObject, healthBars);
+        enemies = new EnemySystem(nexus, healthBars, poolParent);
         waveSystem = new WaveSystem(waves, enemies, nexus.Position, spawnRadius);
 
         //2) inventario inicial, tropas y colocación
@@ -48,7 +53,7 @@ public class Bootstrap : MonoBehaviour
         shopManager = new ShopManager(currencyManager, inventory, troopUpgrades);
 
         projectiles = new ProjectileSystem(poolParent);
-        troops = new TroopSystem(inventory, troopUpgrades, projectiles, poolParent);
+        troops = new TroopSystem(inventory, troopUpgrades, projectiles, healthBars, poolParent);
         targeting = new TargetingSystem(troops.Troops, enemies.Enemies, Camera.main);
         placement = new PlacementSystem(gameFlow, troops, inventory, nexus, Camera.main, troopTypes);
 
@@ -70,6 +75,7 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(troops);
         updateManager.AddFast(enemies);
         updateManager.AddFast(projectiles);
+        updateManager.AddFast(nexusFeedback);
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
 

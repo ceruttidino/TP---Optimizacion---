@@ -1130,6 +1130,7 @@ MonoBehaviour:
   startingTroopAmount: 3
   startingMoney: 50
   uiManager: {fileID: 350719136}
+  healthBarPrefab: {fileID: 3931586895466869644, guid: b8e30bf9ae273f0499402fa8bacb3cd1, type: 3}
 --- !u!4 &1038553085
 Transform:
   m_ObjectHideFlags: 0
