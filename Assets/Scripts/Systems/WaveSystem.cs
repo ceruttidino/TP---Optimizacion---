@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+// se spawnean por grupo de enemigos
 public class WaveSystem : IUpdatable
 {
     private WaveConfig[] waves;
@@ -9,13 +10,15 @@ public class WaveSystem : IUpdatable
     private float spawnRadius;
 
     private WaveConfig current;
-    private int spawnedCount;
+    private int groupIndex; // en qué grupo vamos
+    private int spawnedInGroup; // cuántos salieron de ese grupo
+    private int spawnedTotal; // cuántos salieron en toda la wave
+    private int totalToSpawn;
     private float timer;
     private bool running;
 
     public event Action Cleared;
-
-    public int RemainingToSpawn { get { return running ? current.Enemies.Length - spawnedCount : 0; } }
+    public int RemainingToSpawn { get { return running ? totalToSpawn - spawnedTotal : 0; } }
 
     public WaveSystem(WaveConfig[] waves, IEnemySpawner spawner, Vector2 center, float spawnRadius)
     {
@@ -28,7 +31,10 @@ public class WaveSystem : IUpdatable
     public void StartWave(int index)
     {
         current = waves[index];
-        spawnedCount = 0;
+        groupIndex = 0;
+        spawnedInGroup = 0;
+        spawnedTotal = 0;
+        totalToSpawn = current.TotalEnemies();
         timer = 0f;
         running = true;
     }
@@ -44,13 +50,12 @@ public class WaveSystem : IUpdatable
             return;
 
         // Todavía quedan enemigos por salir
-        if (spawnedCount < current.Enemies.Length)
+        if (spawnedTotal < totalToSpawn)
         {
             timer -= deltaTime;
             if (timer <= 0f)
             {
-                spawner.Spawn(current.Enemies[spawnedCount], RandomSpawnPoint());
-                spawnedCount++;
+                SpawnNext();
                 timer = current.SpawnInterval;
             }
             return;
@@ -63,6 +68,22 @@ public class WaveSystem : IUpdatable
             Cleared?.Invoke();
         }
     }
+
+    private void SpawnNext()
+    {
+        // Si el grupo actual ya terminó, pasar al siguiente
+        while (spawnedInGroup >= current.Groups[groupIndex].Count)
+        {
+            groupIndex++;
+            spawnedInGroup = 0;
+        }
+
+        SpawnGroup group = current.Groups[groupIndex];
+        spawner.Spawn(group.Enemy, RandomSpawnPoint());
+        spawnedInGroup++;
+        spawnedTotal++;
+    }
+
 
     private Vector2 RandomSpawnPoint()
     {

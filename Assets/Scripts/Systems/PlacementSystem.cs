@@ -65,7 +65,9 @@ public class PlacementSystem : IUpdatable
             return;
 
         TroopConfig troop = troopTypes[selected];
-        if (!troops.Place(troop, position))
-            Debug.Log("No te quedan " + troop.name);
+        if (inventory.GetCount(troop) <= 0)
+            return; // no quedan de esta tropa
+
+        troops.Place(troop, position);
     }
 }

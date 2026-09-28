@@ -1112,6 +1112,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 46a650a948ad09a42bd323eec218a7f0, type: 2}
   - {fileID: 11400000, guid: db9d90aa22a9c4740a99664d8eee25bc, type: 2}
   - {fileID: 11400000, guid: 2def1e45b954efb43b146713dbebe244, type: 2}
+  - {fileID: 11400000, guid: 949a5eae82ddd5148aae8405cbb81c37, type: 2}
+  - {fileID: 11400000, guid: 93beb4eb7f216ff44ac6f3045a009c15, type: 2}
+  - {fileID: 11400000, guid: 0db945ac87dad6b49aadcc1e4c5e8bfe, type: 2}
+  - {fileID: 11400000, guid: a4e49d9f51d8e014da78a731ac196b81, type: 2}
+  - {fileID: 11400000, guid: accc1b8e891fbfd4380eed4bfba1f182, type: 2}
+  - {fileID: 11400000, guid: f221cbfabe585054390f16f8de594849, type: 2}
+  - {fileID: 11400000, guid: 6a440fe21a464724298c2a16fbfbec27, type: 2}
   nexusView: {fileID: 20294658}
   nexusHealth: 100
   spawnRadius: 15

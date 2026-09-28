@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu(menuName = "Outpost/Troop")]
+[CreateAssetMenu(menuName = "ScriptableObjects/Troop")]
 public class TroopConfig : ScriptableObject
 {
     public GameObject Prefab;

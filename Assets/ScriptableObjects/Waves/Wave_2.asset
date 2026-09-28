@@ -12,10 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 457588305ed2d474da9091982cb1e44b, type: 3}
   m_Name: Wave_2
   m_EditorClassIdentifier: Assembly-CSharp::WaveConfig
-  Enemies:
-  - {fileID: 11400000, guid: 99604157fc00b9c49a4dfa37264d9a47, type: 2}
-  - {fileID: 11400000, guid: 99604157fc00b9c49a4dfa37264d9a47, type: 2}
-  - {fileID: 11400000, guid: 99604157fc00b9c49a4dfa37264d9a47, type: 2}
-  - {fileID: 11400000, guid: 99604157fc00b9c49a4dfa37264d9a47, type: 2}
-  - {fileID: 11400000, guid: 99604157fc00b9c49a4dfa37264d9a47, type: 2}
+  Groups:
+  - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
+    Count: 10
   SpawnInterval: 1

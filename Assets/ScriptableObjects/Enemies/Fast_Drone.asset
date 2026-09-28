@@ -10,13 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 941773b3cab76cf49ad542da675027f4, type: 3}
-  m_Name: Enemy
+  m_Name: Fast_Drone
   m_EditorClassIdentifier: Assembly-CSharp::EnemyConfig
-  Prefab: {fileID: 4988139508216345185, guid: 29121627f7c1a2a4aa31eac16a054118, type: 3}
-  MaxHealth: 10
-  Speed: 2
-  Damage: 5
-  AttackCooldown: 1
+  Prefab: {fileID: 6414598651629345138, guid: b72302e4d4f73b14fbe4d9af82cf6623, type: 3}
+  MaxHealth: 6
+  Speed: 3.5
+  Damage: 3
+  AttackCooldown: 0.7
   AttackRange: 0.5
-  PersueRange: 5
-  ShardsDropAmount: 5
+  PersueRange: 2
+  ShardsDropAmount: 6
