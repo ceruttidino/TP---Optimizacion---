@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -9,13 +10,14 @@ public class PlacementSystem : IUpdatable
     private Nexus nexus;
     private Camera camera;
     private TroopConfig[] troopTypes;
+    private PlacementPreview preview;
 
     private int selected = -1; // -1 = no hay nada seleccionado
 
     //la UI lo usa para marcar qué tropa está elegida
     public TroopConfig Selected { get { return selected >= 0 ? troopTypes[selected] : null; } }
 
-    public PlacementSystem(GameFlow flow, TroopSystem troops, Inventory inventory, Nexus nexus, Camera camera, TroopConfig[] troopTypes)
+    public PlacementSystem(GameFlow flow, TroopSystem troops, Inventory inventory, Nexus nexus, Camera camera, TroopConfig[] troopTypes, PlacementPreview preview)
     {
         this.flow = flow;
         this.troops = troops;
@@ -23,6 +25,7 @@ public class PlacementSystem : IUpdatable
         this.nexus = nexus;
         this.camera = camera;
         this.troopTypes = troopTypes;
+        this.preview = preview;
     }
 
     // lo llaman los botones de la barra de tropas
@@ -33,14 +36,29 @@ public class PlacementSystem : IUpdatable
 
     public void Tick(float deltaTime)
     {
-        // Solo se colocan tropas en la fase de preparación
         if (flow.Phase != GamePhase.Preparation)
+        {
+            preview.Hide();
             return;
+        }
 
         ReadSelection();
 
-        if (selected >= 0 && Input.GetMouseButtonDown(0))
-            TryPlace();
+        // Sin tropa elegida, o con el mouse encima de la UI: no mostrar nada
+        if (selected < 0 || IsPointerOverUI())
+        {
+            preview.Hide();
+            return;
+        }
+
+        TroopConfig troop = troopTypes[selected];
+        Vector2 position = camera.ScreenToWorldPoint(Input.mousePosition);
+        bool canPlace = CanPlaceAt(troop, position);
+
+        preview.Show(troop, position, canPlace);
+
+        if (canPlace && Input.GetMouseButtonDown(0))
+            troops.Place(troop, position);
     }
 
     // Las teclas 1/2/3 siguen funcionando como atajo
@@ -53,21 +71,21 @@ public class PlacementSystem : IUpdatable
         }
     }
 
-    private void TryPlace()
-    {
-        //si el click fue sobre un botón de la UI, no poner una tropa ahí abajo
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-            return;
 
-        Vector2 position = camera.ScreenToWorldPoint(Input.mousePosition);
+    // una sola regla para "¿se puede poner acá?"
+    private bool CanPlaceAt(TroopConfig troop, Vector2 position)
+    {
+        if (inventory.GetCount(troop) <= 0)
+            return false; // no quedan de esta tropa
 
         if (Vector2.Distance(position, nexus.Position) < nexus.Radius + 0.5f)
-            return;
+            return false; // encima del nexo
 
-        TroopConfig troop = troopTypes[selected];
-        if (inventory.GetCount(troop) <= 0)
-            return; // no quedan de esta tropa
+        return true;
+    }
 
-        troops.Place(troop, position);
+    private bool IsPointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 }

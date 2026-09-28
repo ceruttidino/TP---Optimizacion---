@@ -1,18 +1,15 @@
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Device;
 
 public class Bootstrap : MonoBehaviour
 {
+    [SerializeField] private GameSettings gameSettings;
     [SerializeField] private WaveConfig[] waves;
     [SerializeField] private Transform nexusView;
-    [SerializeField] private float nexusHealth = 100f;
-    [SerializeField] private float spawnRadius = 10f;
     [SerializeField] private Transform poolParent;
     [SerializeField] private TroopConfig[] troopTypes;
-    [SerializeField] private int startingTroopAmount = 3;
-    [SerializeField] private int startingMoney = 50;
     [SerializeField] private UIManager uiManager;
-    [SerializeField] private GameObject healthBarPrefab;
 
     private CustomUpdateManager updateManager;
     private GameFlow gameFlow;
@@ -22,6 +19,7 @@ public class Bootstrap : MonoBehaviour
     private Inventory inventory;
     private TroopSystem troops;
     private PlacementSystem placement;
+    private PlacementPreview preview;
     private ProjectileSystem projectiles;
     private TargetingSystem targeting;
     private CurrencyManager currencyManager;            
@@ -37,39 +35,38 @@ public class Bootstrap : MonoBehaviour
         // 1) Crear las piezas y pasarle a cada una lo que necesita
         updateManager = new CustomUpdateManager(0.2f);
         gameFlow = new GameFlow(waves.Length);
-        nexus = new Nexus(nexusView.position, 1f, nexusHealth);
-        healthBars = new HealthBars(healthBarPrefab, poolParent);
+        nexus = new Nexus(nexusView.position, 1f, gameSettings.NexusHealth);                          
+        healthBars = new HealthBars(gameSettings.HealthBarPrefab, poolParent);                         
         nexusFeedback = new NexusView(nexus, nexusView.gameObject, healthBars);
         enemies = new EnemySystem(nexus, healthBars, poolParent);
-        waveSystem = new WaveSystem(waves, enemies, nexus.Position, spawnRadius);
+        waveSystem = new WaveSystem(waves, enemies, nexus.Position, gameSettings.SpawnRadius);     
 
-        //2) inventario inicial, tropas y colocación
         inventory = new Inventory();
         for (int i = 0; i < troopTypes.Length; i++)
-            inventory.Add(troopTypes[i], startingTroopAmount);
+            inventory.Add(troopTypes[i], gameSettings.StartingTroopAmount);                            
 
-        currencyManager = new CurrencyManager(startingMoney);
-        troopUpgrades = new TroopUpgrades();                                                 
+        currencyManager = new CurrencyManager(gameSettings.StartingMoney);                                                
+        troopUpgrades = new TroopUpgrades();
         shopManager = new ShopManager(currencyManager, inventory, troopUpgrades);
 
         projectiles = new ProjectileSystem(poolParent);
         troops = new TroopSystem(inventory, troopUpgrades, projectiles, healthBars, poolParent);
         targeting = new TargetingSystem(troops.Troops, enemies.Enemies, Camera.main);
-        placement = new PlacementSystem(gameFlow, troops, inventory, nexus, Camera.main, troopTypes);
+        preview = new PlacementPreview(gameSettings.RangeCircleSprite);                                 
+        placement = new PlacementSystem(gameFlow, troops, inventory, nexus, Camera.main, troopTypes, preview); 
 
-        // UI (va al final porque usa casi todo lo anterior)
         screens = new ScreenController(uiManager, gameFlow, updateManager);
         hudPresenter = new HUDPresenter(uiManager, gameFlow, nexus, currencyManager, enemies, waveSystem,
                                 inventory, troopUpgrades, shopManager, placement, troopTypes);
 
-        // 3) Conectar eventos: "cuando pase X, avisale a Y"
+        // 2) Conectar eventos: "cuando pase X, avisale a Y"
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
         nexus.Destroyed += gameFlow.NexusDestroyed;
         waveSystem.Cleared += gameFlow.WaveCleared;
         enemies.EnemyKilled += OnEnemyKilled;
 
-        // 4) Registrar en el Update Manager EN ORDEN
+        // 3) Registrar en el Update Manager (el orden importa)
         updateManager.AddFast(placement);
         updateManager.AddFast(waveSystem);
         updateManager.AddFast(troops);
@@ -78,8 +75,6 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(nexusFeedback);
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
-
-        Debug.Log("Preparación. Tocá ESPACIO para empezar la wave.");
     }
 
     // El ÚNICO Update del proyecto

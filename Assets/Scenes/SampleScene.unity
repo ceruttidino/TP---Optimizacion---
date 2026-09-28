@@ -1108,6 +1108,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d72e44c842db89a4096f0e29f26a3bdb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bootstrap
+  gameSettings: {fileID: 11400000, guid: c499dff38d3612242b2dd41ccecdf568, type: 2}
   waves:
   - {fileID: 11400000, guid: 46a650a948ad09a42bd323eec218a7f0, type: 2}
   - {fileID: 11400000, guid: db9d90aa22a9c4740a99664d8eee25bc, type: 2}
@@ -1120,17 +1121,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f221cbfabe585054390f16f8de594849, type: 2}
   - {fileID: 11400000, guid: 6a440fe21a464724298c2a16fbfbec27, type: 2}
   nexusView: {fileID: 20294658}
-  nexusHealth: 100
-  spawnRadius: 15
   poolParent: {fileID: 2000549413}
   troopTypes:
   - {fileID: 11400000, guid: a2311e88de02af6488186910312b7aeb, type: 2}
   - {fileID: 11400000, guid: f7b393c4382d48b40b83966bea9bfff1, type: 2}
   - {fileID: 11400000, guid: 22239ea797a4142419b6b02202edef34, type: 2}
-  startingTroopAmount: 3
-  startingMoney: 50
   uiManager: {fileID: 350719136}
-  healthBarPrefab: {fileID: 3931586895466869644, guid: b8e30bf9ae273f0499402fa8bacb3cd1, type: 3}
 --- !u!4 &1038553085
 Transform:
   m_ObjectHideFlags: 0
