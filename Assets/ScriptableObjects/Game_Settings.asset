@@ -18,3 +18,5 @@ MonoBehaviour:
   StartingMoney: 50
   HealthBarPrefab: {fileID: 3931586895466869644, guid: b8e30bf9ae273f0499402fa8bacb3cd1, type: 3}
   RangeCircleSprite: {fileID: 21300000, guid: 03edfaad2780bc64f94754c83e075cf8, type: 3}
+  DeathVfx: {fileID: 1832069805914818507, guid: 56de36540f5c4c44986fd88ec6d73f46, type: 3}
+  HitVfx: {fileID: 1832069805914818507, guid: 605fe375fc781ae4e90c4c24ca34abcb, type: 3}

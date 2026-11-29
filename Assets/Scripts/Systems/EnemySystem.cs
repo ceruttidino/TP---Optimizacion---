@@ -15,7 +15,6 @@ public class Enemy
     public bool IsAlive { get { return Health > 0f; } }
 }
 
-// Lo único que el WaveSystem necesita saber de los enemigos
 public interface IEnemySpawner
 {
     int AliveCount { get; }
@@ -24,35 +23,41 @@ public interface IEnemySpawner
 
 public class EnemySystem : IUpdatable, IEnemySpawner
 {
-    private Nexus nexus;
-    private HealthBars bars;
-    private Transform poolParent;
-    private List<Enemy> enemies = new List<Enemy>();
-    private Dictionary<EnemyConfig, Pool> pools = new Dictionary<EnemyConfig, Pool>();
+    private Nexus _nexus;
+    private HealthBars _bars;
+    private Transform _poolParent;
+    private List<Enemy> _enemies = new List<Enemy>();
+    private Dictionary<EnemyConfig, Pool> _pools = new Dictionary<EnemyConfig, Pool>();
 
     public bool IsActive { get; set; }
-    public int AliveCount { get { return enemies.Count; } }
-    public List<Enemy> Enemies { get { return enemies; } }
+    public int AliveCount { get { return _enemies.Count; } }
+    public List<Enemy> Enemies { get { return _enemies; } }
 
-    public event Action<EnemyConfig> EnemyKilled;
+    public event Action<Enemy> EnemyKilled;
 
     public EnemySystem(Nexus nexus, HealthBars bars, Transform poolParent)
     {
-        this.nexus = nexus;
-        this.bars = bars;
-        this.poolParent = poolParent;
+        _nexus = nexus;
+        _bars = bars;
+        _poolParent = poolParent;
     }
 
     public void Spawn(EnemyConfig config, Vector2 position)
     {
+        if (config == null || config.Prefab == null)
+        {
+            Debug.LogError("Falta el EnemyConfig o su Prefab. Revisá las waves y los EnemyConfig.", config);
+            return;
+        }
+
         Enemy enemy = new Enemy();
         enemy.Config = config;
         enemy.Position = position;
         enemy.Health = config.MaxHealth;
         enemy.View = GetPool(config).Get(position);
-        enemy.Feedback.Attach(enemy.View, bars);
+        enemy.Feedback.Attach(enemy.View, _bars);
         enemy.Feedback.SetMaxHealth(enemy.Health);
-        enemies.Add(enemy);
+        _enemies.Add(enemy);
     }
 
     public void Tick(float deltaTime)
@@ -60,9 +65,9 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         if (!IsActive)
             return;
 
-        for (int i = enemies.Count - 1; i >= 0; i--)
+        for (int i = _enemies.Count - 1; i >= 0; i--)
         {
-            Enemy enemy = enemies[i];
+            Enemy enemy = _enemies[i];
 
             if (!enemy.IsAlive)
             {
@@ -72,25 +77,24 @@ public class EnemySystem : IUpdatable, IEnemySpawner
 
             if (enemy.Target != null && enemy.Target.IsAlive)
             {
-                // Persigue y ataca a una tropa
                 if (MoveTo(enemy, enemy.Target.Position, enemy.Config.AttackRange, deltaTime) && ReadyToAttack(enemy, deltaTime))
                     enemy.Target.Health -= enemy.Config.Damage;
             }
             else
             {
-                // Va al nexo y lo ataca
-                if (MoveTo(enemy, nexus.Position, nexus.Radius, deltaTime) && ReadyToAttack(enemy, deltaTime))
-                    nexus.TakeDamage(enemy.Config.Damage);
+                if (MoveTo(enemy, _nexus.Position, _nexus.Radius, deltaTime) && ReadyToAttack(enemy, deltaTime))
+                    _nexus.TakeDamage(enemy.Config.Damage);
             }
 
-            // flash si recibió daño + actualizar su barra
-            enemy.Feedback.Tick(deltaTime, enemy.Health, enemy.Position, bars);
+            enemy.Feedback.Tick(deltaTime, enemy.Health, enemy.Position, _bars);
         }
     }
 
-    // Camina hacia un punto. Devuelve true si ya está lo bastante cerca para atacar.
     private bool MoveTo(Enemy enemy, Vector2 target, float range, float deltaTime)
     {
+        // NUEVO: mirar hacia donde va (o hacia lo que está atacando)
+        Facing.Rotate(enemy.View.transform, target - enemy.Position);
+
         if (Vector2.Distance(enemy.Position, target) <= range)
             return true;
 
@@ -99,7 +103,6 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         return false;
     }
 
-    // Cuenta el cooldown. Devuelve true cuando puede pegar.
     private bool ReadyToAttack(Enemy enemy, float deltaTime)
     {
         enemy.AttackTimer -= deltaTime;
@@ -112,30 +115,30 @@ public class EnemySystem : IUpdatable, IEnemySpawner
 
     private void Kill(int index)
     {
-        Enemy enemy = enemies[index];
-        enemy.Feedback.Detach(bars);
+        Enemy enemy = _enemies[index];
+        enemy.Feedback.Detach(_bars);
         GetPool(enemy.Config).Release(enemy.View);
-        enemies.RemoveAt(index);
-        EnemyKilled?.Invoke(enemy.Config);
+        _enemies.RemoveAt(index);
+        EnemyKilled?.Invoke(enemy);
     }
 
     public void RemoveAll()
     {
-        for (int i = enemies.Count - 1; i >= 0; i--)
+        for (int i = _enemies.Count - 1; i >= 0; i--)
         {
-            Enemy enemy = enemies[i];
-            enemy.Health = 0f; // así nadie sigue apuntándole
-            enemy.Feedback.Detach(bars);
+            Enemy enemy = _enemies[i];
+            enemy.Health = 0f;
+            enemy.Feedback.Detach(_bars);
             GetPool(enemy.Config).Release(enemy.View);
         }
-        enemies.Clear();
+        _enemies.Clear();
     }
 
     private Pool GetPool(EnemyConfig config)
     {
-        if (!pools.ContainsKey(config))
-            pools[config] = new Pool(config.Prefab, poolParent);
+        if (!_pools.ContainsKey(config))
+            _pools[config] = new Pool(config.Prefab, _poolParent);
 
-        return pools[config];
+        return _pools[config];
     }
 }

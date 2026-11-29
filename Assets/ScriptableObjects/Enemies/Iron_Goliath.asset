@@ -20,3 +20,4 @@ MonoBehaviour:
   AttackRange: 0.8
   PersueRange: 4
   ShardsDropAmount: 50
+  ShakeOnDeath: 0.3

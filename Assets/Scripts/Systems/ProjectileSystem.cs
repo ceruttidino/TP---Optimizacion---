@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using System;
 
 public class Projectile
 {
@@ -13,15 +14,17 @@ public class Projectile
 
 public class ProjectileSystem : IUpdatable
 {
-    private Transform poolParent;
-    private List<Projectile> projectiles = new List<Projectile>();
-    private Dictionary<GameObject, Pool> pools = new Dictionary<GameObject, Pool>();
+    private Transform _poolParent;
+    private List<Projectile> _projectiles = new List<Projectile>();
+    private Dictionary<GameObject, Pool> _pools = new Dictionary<GameObject, Pool>();
 
     public bool IsActive { get; set; }
 
+    public event Action<Vector2> Hit;
+
     public ProjectileSystem(Transform poolParent)
     {
-        this.poolParent = poolParent;
+        _poolParent = poolParent;
     }
 
     public void Fire(GameObject prefab, Vector2 from, Enemy target, float damage, float speed)
@@ -29,11 +32,16 @@ public class ProjectileSystem : IUpdatable
         Projectile projectile = new Projectile();
         projectile.Pool = GetPool(prefab);
         projectile.View = projectile.Pool.Get(from);
+
+        TrailRenderer trail = projectile.View.GetComponent<TrailRenderer>();
+        if (trail != null)
+            trail.Clear();
+
         projectile.Position = from;
         projectile.Target = target;
         projectile.Damage = damage;
         projectile.Speed = speed;
-        projectiles.Add(projectile);
+        _projectiles.Add(projectile);
     }
 
     public void Tick(float deltaTime)
@@ -41,25 +49,26 @@ public class ProjectileSystem : IUpdatable
         if (!IsActive)
             return;
 
-        for (int i = projectiles.Count - 1; i >= 0; i--)
+        for (int i = _projectiles.Count - 1; i >= 0; i--)
         {
-            Projectile projectile = projectiles[i];
+            Projectile projectile = _projectiles[i];
 
-            // El enemigo murió antes de que llegue: la bala desaparece
             if (!projectile.Target.IsAlive)
             {
                 Remove(i);
                 continue;
             }
 
-            // Perseguir al objetivo
+            // NUEVO: la bala apunta hacia el enemigo
+            Facing.Rotate(projectile.View.transform, projectile.Target.Position - projectile.Position);
+
             projectile.Position = Vector2.MoveTowards(projectile.Position, projectile.Target.Position, projectile.Speed * deltaTime);
             projectile.View.transform.position = projectile.Position;
 
-            // Llegó: hace daño y desaparece
             if (Vector2.Distance(projectile.Position, projectile.Target.Position) < 0.1f)
             {
                 projectile.Target.Health -= projectile.Damage;
+                Hit?.Invoke(projectile.Position);              
                 Remove(i);
             }
         }
@@ -67,22 +76,22 @@ public class ProjectileSystem : IUpdatable
 
     public void RemoveAll()
     {
-        for (int i = projectiles.Count - 1; i >= 0; i--)
+        for (int i = _projectiles.Count - 1; i >= 0; i--)
             Remove(i);
     }
 
     private void Remove(int index)
     {
-        Projectile projectile = projectiles[index];
+        Projectile projectile = _projectiles[index];
         projectile.Pool.Release(projectile.View);
-        projectiles.RemoveAt(index);
+        _projectiles.RemoveAt(index);
     }
 
     private Pool GetPool(GameObject prefab)
     {
-        if (!pools.ContainsKey(prefab))
-            pools[prefab] = new Pool(prefab, poolParent);
+        if (!_pools.ContainsKey(prefab))
+            _pools[prefab] = new Pool(prefab, _poolParent);
 
-        return pools[prefab];
+        return _pools[prefab];
     }
 }

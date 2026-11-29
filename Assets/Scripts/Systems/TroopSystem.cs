@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using System;
 
 public class Troop
 {
@@ -9,60 +10,60 @@ public class Troop
     public float Health;
     public float Damage;
     public float AttackTimer;
-    public Enemy Target; // enemigo al que va
+    public Enemy Target;
     public UnitFeedback Feedback = new UnitFeedback();
 
     public bool IsAlive { get { return Health > 0f; } }
 }
 
-// tropas que estan en el mapa
 public class TroopSystem : IUpdatable
 {
-    private Inventory inventory;
-    private TroopUpgrades upgrades;
+    private Inventory _inventory;
+    private TroopUpgrades _upgrades;
     private ProjectileSystem projectiles;
-    private HealthBars bars;
-    private Transform poolParent;
-    private List<Troop> troops = new List<Troop>();
-    private Dictionary<TroopConfig, Pool> pools = new Dictionary<TroopConfig, Pool>();
+    private HealthBars _bars;
+    private Transform _poolParent;
+    private List<Troop> _troops = new List<Troop>();
+    private Dictionary<TroopConfig, Pool> _pools = new Dictionary<TroopConfig, Pool>();
 
     public bool IsActive { get; set; }
-    public List<Troop> Troops { get { return troops; } }
+
+    public event Action<Vector2> MeleeHit;
+    public List<Troop> Troops { get { return _troops; } }
 
     public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, HealthBars bars, Transform poolParent)
     {
-        this.inventory = inventory;
-        this.upgrades = upgrades;
+        _inventory = inventory;
+        _upgrades = upgrades;
         this.projectiles = projectiles;
-        this.bars = bars;
-        this.poolParent = poolParent;
+        _bars = bars;
+        _poolParent = poolParent;
     }
 
     public bool Place(TroopConfig config, Vector2 position)
     {
-        if (!inventory.TryTake(config))
+        if (!_inventory.TryTake(config))
             return false;
 
         Troop troop = new Troop();
         troop.Config = config;
         troop.Position = position;
-        troop.Health = config.MaxHealth;
         troop.View = GetPool(config).Get(position);
-        troop.Feedback.Attach(troop.View, bars);
-        troops.Add(troop);
+        troop.Feedback.Attach(troop.View, _bars);
+        ApplyStats(troop);
+        _troops.Add(troop);
         return true;
     }
 
     public void PrepareForCombat()
     {
-        for (int i = 0; i < troops.Count; i++)
-            ApplyStats(troops[i]);
+        for (int i = 0; i < _troops.Count; i++)
+            ApplyStats(_troops[i]);
     }
 
-    // vida y daño = valor base del config * multiplicador de mejoras
     private void ApplyStats(Troop troop)
     {
-        float multiplier = upgrades.GetMultiplier(troop.Config);
+        float multiplier = _upgrades.GetMultiplier(troop.Config);
         troop.Health = troop.Config.MaxHealth * multiplier;
         troop.Damage = troop.Config.Damage * multiplier;
         troop.AttackTimer = 0f;
@@ -74,9 +75,9 @@ public class TroopSystem : IUpdatable
         if (!IsActive)
             return;
 
-        for (int i = troops.Count - 1; i >= 0; i--)
+        for (int i = _troops.Count - 1; i >= 0; i--)
         {
-            Troop troop = troops[i];
+            Troop troop = _troops[i];
 
             if (!troop.IsAlive)
             {
@@ -84,14 +85,14 @@ public class TroopSystem : IUpdatable
                 continue;
             }
 
-            // flash si recibió daño + actualizar su barra
-            troop.Feedback.Tick(deltaTime, troop.Health, troop.Position, bars);
+            troop.Feedback.Tick(deltaTime, troop.Health, troop.Position, _bars);
 
-            // Sin objetivo: se queda quieta hasta que el TargetingSystem le asigne uno
             if (troop.Target == null || !troop.Target.IsAlive)
                 continue;
 
-            // Lejos: caminar hacia el enemigo
+            // NUEVO: mirar hacia el enemigo (mientras camina y mientras ataca)
+            Facing.Rotate(troop.View.transform, troop.Target.Position - troop.Position);
+
             if (Vector2.Distance(troop.Position, troop.Target.Position) > troop.Config.AttackRange)
             {
                 troop.Position = Vector2.MoveTowards(troop.Position, troop.Target.Position, troop.Config.Speed * deltaTime);
@@ -99,7 +100,6 @@ public class TroopSystem : IUpdatable
                 continue;
             }
 
-            // En rango: atacar cada AttackCooldown segundos
             troop.AttackTimer -= deltaTime;
             if (troop.AttackTimer > 0f)
                 continue;
@@ -111,41 +111,44 @@ public class TroopSystem : IUpdatable
 
     private void Attack(Troop troop)
     {
-        // usa troop.Damage (con mejoras)
         if (troop.Config.ProjectilePrefab == null)
+        {
             troop.Target.Health -= troop.Damage;
+            MeleeHit?.Invoke(troop.Target.Position);    // NUEVO
+        }
         else
+        {
             projectiles.Fire(troop.Config.ProjectilePrefab, troop.Position, troop.Target, troop.Damage, troop.Config.ProjectileSpeed);
+        }
     }
 
     private void Die(int index)
     {
-        Troop troop = troops[index];
-        troop.Feedback.Detach(bars);
+        Troop troop = _troops[index];
+        troop.Feedback.Detach(_bars);
         GetPool(troop.Config).Release(troop.View);
-        inventory.Add(troop.Config, 1); // las tropas muertas vuelven al inventario
-        troops.RemoveAt(index);
+        _inventory.Add(troop.Config, 1);
+        _troops.RemoveAt(index);
     }
 
-    // Todas las tropas del mapa vuelven al inventario (vivas o muertas)
     public void ReturnAllToInventory()
     {
-        for (int i = 0; i < troops.Count; i++)
+        for (int i = 0; i < _troops.Count; i++)
         {
-            Troop troop = troops[i];
+            Troop troop = _troops[i];
             troop.Health = 0f;
-            troop.Feedback.Detach(bars);
+            troop.Feedback.Detach(_bars);
             GetPool(troop.Config).Release(troop.View);
-            inventory.Add(troop.Config, 1);
+            _inventory.Add(troop.Config, 1);
         }
-        troops.Clear();
+        _troops.Clear();
     }
 
     private Pool GetPool(TroopConfig config)
     {
-        if (!pools.ContainsKey(config))
-            pools[config] = new Pool(config.Prefab, poolParent);
+        if (!_pools.ContainsKey(config))
+            _pools[config] = new Pool(config.Prefab, _poolParent);
 
-        return pools[config];
+        return _pools[config];
     }
 }

@@ -30,7 +30,6 @@ public class HUDPresenter : IUpdatable
         this.placement = placement;
         this.troopTypes = troopTypes;
 
-        uiManager.StartWaveButton.onClick.AddListener(gameFlow.StartWave);
         CreateSlots();
         Refresh();
     }
@@ -70,8 +69,6 @@ public class HUDPresenter : IUpdatable
             "     Nexo " + Mathf.CeilToInt(nexus.Health) + "/" + Mathf.CeilToInt(nexus.MaxHealth) +
             "     $" + currencyManager.Money +
             "     Enemigos: " + enemiesLeft;
-
-        uiManager.StartWaveButton.gameObject.SetActive(preparing);
 
         for (int i = 0; i < troopSlots.Length; i++)
         {

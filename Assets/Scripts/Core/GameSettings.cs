@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// configuración general de la partida
-[CreateAssetMenu(menuName = "ScriptableObjects/Game Settings")]
+[CreateAssetMenu(menuName = "Outpost/Game Settings")]
 public class GameSettings : ScriptableObject
 {
     public float NexusHealth = 100f;
@@ -10,4 +9,6 @@ public class GameSettings : ScriptableObject
     public int StartingMoney = 50;
     public GameObject HealthBarPrefab;
     public Sprite RangeCircleSprite;
+    public ParticleSystem DeathVfx;   // NUEVO: explosión al morir un enemigo
+    public ParticleSystem HitVfx;     // NUEVO: chispazo cuando pega una bala o un golpe
 }
