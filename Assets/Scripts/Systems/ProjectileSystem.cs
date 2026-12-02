@@ -10,7 +10,7 @@ public class Projectile
     public Enemy Target;
     public float Damage;
     public float Speed;
-    public float ExplosionRadius; 
+    public float ExplosionRadius;
 }
 
 public class ProjectileSystem : IUpdatable
@@ -18,13 +18,14 @@ public class ProjectileSystem : IUpdatable
     private const float KnockbackPerDamage = 0.5f;
 
     private Transform poolParent;
-    private List<Enemy> enemies;   
+    private List<Enemy> enemies;
     private List<Projectile> projectiles = new List<Projectile>();
     private Dictionary<GameObject, Pool> pools = new Dictionary<GameObject, Pool>();
+    private Stack<Projectile> freeProjectiles = new Stack<Projectile>();   
 
     public bool IsActive { get; set; }
     public event Action<Vector2, float> Hit;
-    public event Action<Vector2, float> Exploded; 
+    public event Action<Vector2, float> Exploded;
 
     public ProjectileSystem(Transform poolParent, List<Enemy> enemies)
     {
@@ -34,19 +35,19 @@ public class ProjectileSystem : IUpdatable
 
     public void Fire(GameObject prefab, Vector2 from, Enemy target, float damage, float speed, float explosionRadius)
     {
-        Projectile projectile = new Projectile();
+        Projectile projectile = (Pool.PoolingEnabled && freeProjectiles.Count > 0) ? freeProjectiles.Pop() : new Projectile();
+
         projectile.Pool = GetPool(prefab);
         projectile.View = projectile.Pool.Get(from);
 
-        TrailRenderer trail = projectile.View.GetComponent<TrailRenderer>();
-        if (trail != null)
+        if (projectile.View.TryGetComponent(out TrailRenderer trail))
             trail.Clear();
 
         projectile.Position = from;
         projectile.Target = target;
         projectile.Damage = damage;
         projectile.Speed = speed;
-        projectile.ExplosionRadius = explosionRadius;  
+        projectile.ExplosionRadius = explosionRadius;
         projectiles.Add(projectile);
     }
 
@@ -101,10 +102,10 @@ public class ProjectileSystem : IUpdatable
 
             Vector2 fromCenter = enemy.Position - projectile.Position;
             if (fromCenter.sqrMagnitude > sqrRadius)
-                continue; 
+                continue;
 
             enemy.Health -= projectile.Damage;
-            enemy.Push(fromCenter, projectile.Damage * KnockbackPerDamage);  
+            enemy.Push(fromCenter, projectile.Damage * KnockbackPerDamage);
             Hit?.Invoke(enemy.Position, projectile.Damage);
         }
 
@@ -122,13 +123,20 @@ public class ProjectileSystem : IUpdatable
         Projectile projectile = projectiles[index];
         projectile.Pool.Release(projectile.View);
         projectiles.RemoveAt(index);
+
+        projectile.Target = null;
+        projectile.View = null;
+        if (Pool.PoolingEnabled)
+            freeProjectiles.Push(projectile);
     }
 
     private Pool GetPool(GameObject prefab)
     {
-        if (!pools.ContainsKey(prefab))
-            pools[prefab] = new Pool(prefab, poolParent);
-
-        return pools[prefab];
+        if (!pools.TryGetValue(prefab, out Pool pool))
+        {
+            pool = new Pool(prefab, poolParent);
+            pools[prefab] = pool;
+        }
+        return pool;
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Game_Settings
   m_EditorClassIdentifier: Assembly-CSharp::GameSettings
   NexusHealth: 150
-  NexusRadius: 1.2
+  NexusRadius: 1.8
   SpawnMargin: 1.5
   BottomBarScreenFraction: 0.17
   StartingTroopAmount: 1

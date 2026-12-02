@@ -1,4 +1,4 @@
-using UnityEngine;
+using UnityEngine;                                 
 
 public class Bootstrap : MonoBehaviour
 {
@@ -8,7 +8,7 @@ public class Bootstrap : MonoBehaviour
     [SerializeField] private Transform poolParent;
     [SerializeField] private TroopConfig[] troopTypes;
     [SerializeField] private UIManager uiManager;
-    [SerializeField] private DebugSettings debugSettings;            
+    [SerializeField] private DebugSettings debugSettings;                      
 
     private CustomUpdateManager updateManager;
     private PlayArea playArea;                     
@@ -37,7 +37,7 @@ public class Bootstrap : MonoBehaviour
     private NexusObstacleSystem nexusObstacle;
     private DamageNumberSystem damageNumbers;
     private BloodSystem blood;
-    private TroopBarAnimator troopBarAnimator;                                     
+    private TroopBarAnimator troopBarAnimator;                                    
 
     private void Awake()
     {
@@ -51,7 +51,7 @@ public class Bootstrap : MonoBehaviour
         healthBars = new HealthBars(gameSettings.HealthBarPrefab, poolParent);
         nexusFeedback = new NexusView(nexus, nexusView.gameObject, healthBars);
         enemies = new EnemySystem(nexus, healthBars, poolParent);
-        separation = new SeparationSystem(enemies.Enemies);
+        separation = new SeparationSystem(enemies.Enemies, playArea.Visible, gameSettings.SpawnMargin + 1f);
         waveSystem = new WaveSystem(waves, enemies, playArea, gameSettings.SpawnMargin);           
 
         inventory = new Inventory();
@@ -78,7 +78,7 @@ public class Bootstrap : MonoBehaviour
         cameraShake = new CameraShake(Camera.main.transform);
         waveButton = new WaveButton(uiManager.Hud.StartWaveButton, gameFlow, updateManager);
         waveAnnouncer = new WaveAnnouncer(uiManager.transform);
-        troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);        
+        troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);                            
 
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
@@ -106,7 +106,7 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(nexusFeedback);
         updateManager.AddFast(cameraShake);
         updateManager.AddFast(waveAnnouncer);
-        updateManager.AddFast(troopBarAnimator);
+        updateManager.AddFast(troopBarAnimator);                                
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
     }
@@ -193,7 +193,7 @@ public class Bootstrap : MonoBehaviour
         currencyManager.Add(bonus);                             
 
         if (gameFlow.Phase == GamePhase.Preparation)
-            waveAnnouncer.Show("¡WAVE SUPERADA!  +$" + bonus);   
+            waveAnnouncer.Show("¡WAVE SUPERADA!  +" + bonus + " ORO");   
     }
 
     private void OnEnemyKilled(Enemy enemy)

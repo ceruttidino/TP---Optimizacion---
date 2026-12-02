@@ -1,6 +1,6 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-using System;
 
 public class Troop
 {
@@ -13,59 +13,64 @@ public class Troop
     public float Radius;
     public Enemy Target;
     public UnitFeedback Feedback = new UnitFeedback();
+    public SpriteAnimator Anim = new SpriteAnimator();     
 
     public bool IsAlive { get { return Health > 0f; } }
 }
 
 public class TroopSystem : IUpdatable
 {
-    private Inventory _inventory;
-    private TroopUpgrades _upgrades;
+    private Inventory inventory;
+    private TroopUpgrades upgrades;
     private ProjectileSystem projectiles;
-    private HealthBars _bars;
-    private Transform _poolParent;
-    private List<Troop> _troops = new List<Troop>();
-    private Dictionary<TroopConfig, Pool> _pools = new Dictionary<TroopConfig, Pool>();
+    private HealthBars bars;
+    private Transform poolParent;
+    private List<Troop> troops = new List<Troop>();
+    private Dictionary<TroopConfig, Pool> pools = new Dictionary<TroopConfig, Pool>();
 
     public bool IsActive { get; set; }
 
-    public event Action<Vector2, float> MeleeHit; 
-    public List<Troop> Troops { get { return _troops; } }
+    public event Action<Vector2, float> MeleeHit;
+    public List<Troop> Troops { get { return troops; } }
 
     public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, HealthBars bars, Transform poolParent)
     {
-        _inventory = inventory;
-        _upgrades = upgrades;
+        this.inventory = inventory;
+        this.upgrades = upgrades;
         this.projectiles = projectiles;
-        _bars = bars;
-        _poolParent = poolParent;
+        this.bars = bars;
+        this.poolParent = poolParent;
     }
 
     public bool Place(TroopConfig config, Vector2 position)
     {
-        if (!_inventory.TryTake(config))
+        if (!inventory.TryTake(config))
             return false;
 
-        Troop troop = new Troop();
+        Troop troop = new Troop();      
         troop.Config = config;
         troop.Position = position;
         troop.View = GetPool(config).Get(position);
-        troop.Feedback.Attach(troop.View, _bars);
+        troop.Feedback.Attach(troop.View, bars);
         ApplyStats(troop);
         troop.Radius = config.Prefab.transform.localScale.x * 0.5f;
-        _troops.Add(troop);
+
+        troop.Anim.Attach(troop.View);
+        troop.Anim.Play(config.Animations.Idle, config.Animations.FramesPerSecond);
+
+        troops.Add(troop);
         return true;
     }
 
     public void PrepareForCombat()
     {
-        for (int i = 0; i < _troops.Count; i++)
-            ApplyStats(_troops[i]);
+        for (int i = 0; i < troops.Count; i++)
+            ApplyStats(troops[i]);
     }
 
     private void ApplyStats(Troop troop)
     {
-        float multiplier = _upgrades.GetMultiplier(troop.Config);
+        float multiplier = upgrades.GetMultiplier(troop.Config);
         troop.Health = troop.Config.MaxHealth * multiplier;
         troop.Damage = troop.Config.Damage * multiplier;
         troop.AttackTimer = 0f;
@@ -77,9 +82,9 @@ public class TroopSystem : IUpdatable
         if (!IsActive)
             return;
 
-        for (int i = _troops.Count - 1; i >= 0; i--)
+        for (int i = troops.Count - 1; i >= 0; i--)
         {
-            Troop troop = _troops[i];
+            Troop troop = troops[i];
 
             if (!troop.IsAlive)
             {
@@ -87,32 +92,54 @@ public class TroopSystem : IUpdatable
                 continue;
             }
 
-            troop.Feedback.Tick(deltaTime, troop.Health, troop.Position, _bars);
-
-            if (troop.Target == null || !troop.Target.IsAlive)
-                continue;
-
-            Facing.Rotate(troop.View.transform, troop.Target.Position - troop.Position);
-
-            if (Vector2.Distance(troop.Position, troop.Target.Position) > troop.Config.AttackRange)
-            {
-                troop.Position = Vector2.MoveTowards(troop.Position, troop.Target.Position, troop.Config.Speed * deltaTime);
-                troop.View.transform.position = troop.Position;
-                continue;
-            }
-
-            troop.AttackTimer -= deltaTime;
-            if (troop.AttackTimer > 0f)
-                continue;
-
-            troop.AttackTimer = troop.Config.AttackCooldown;
-            Attack(troop);
+            troop.Feedback.Tick(deltaTime, troop.Health, troop.Position, bars);
+            UpdateBehaviour(troop, deltaTime);              
+            troop.Anim.Tick(deltaTime);                     
         }
+    }
+
+    private void UpdateBehaviour(Troop troop, float deltaTime)
+    {
+        UnitAnimations anims = troop.Config.Animations;
+
+        // Sin objetivo: quieta
+        if (troop.Target == null || !troop.Target.IsAlive)
+        {
+            PlayIdle(troop);
+            return;
+        }
+
+        Facing.FaceHorizontally(troop.View.transform, troop.Target.Position - troop.Position); 
+
+        if (Vector2.Distance(troop.Position, troop.Target.Position) > troop.Config.AttackRange)
+        {
+            troop.Position = Vector2.MoveTowards(troop.Position, troop.Target.Position, troop.Config.Speed * deltaTime);
+            troop.View.transform.position = troop.Position;
+            troop.Anim.Play(anims.Run, anims.FramesPerSecond);
+            return;
+        }
+
+        troop.AttackTimer -= deltaTime;
+        if (troop.AttackTimer > 0f)
+        {
+            PlayIdle(troop);
+            return;
+        }
+
+        troop.AttackTimer = troop.Config.AttackCooldown;
+        Attack(troop);
+        troop.Anim.PlayOnce(anims.Attack, anims.FramesPerSecond);
+    }
+
+    private void PlayIdle(Troop troop)
+    {
+        if (!troop.Anim.IsBusy)
+            troop.Anim.Play(troop.Config.Animations.Idle, troop.Config.Animations.FramesPerSecond);
     }
 
     private void Attack(Troop troop)
     {
-        ProjectileSettings projectile = troop.Config.Projectile; 
+        ProjectileSettings projectile = troop.Config.Projectile;
 
         if (projectile.Prefab == null)
         {
@@ -128,31 +155,33 @@ public class TroopSystem : IUpdatable
 
     private void Die(int index)
     {
-        Troop troop = _troops[index];
-        troop.Feedback.Detach(_bars);
+        Troop troop = troops[index];
+        troop.Feedback.Detach(bars);
         GetPool(troop.Config).Release(troop.View);
-        _inventory.Add(troop.Config, 1);
-        _troops.RemoveAt(index);
+        inventory.Add(troop.Config, 1);
+        troops.RemoveAt(index);
     }
 
     public void ReturnAllToInventory()
     {
-        for (int i = 0; i < _troops.Count; i++)
+        for (int i = 0; i < troops.Count; i++)
         {
-            Troop troop = _troops[i];
+            Troop troop = troops[i];
             troop.Health = 0f;
-            troop.Feedback.Detach(_bars);
+            troop.Feedback.Detach(bars);
             GetPool(troop.Config).Release(troop.View);
-            _inventory.Add(troop.Config, 1);
+            inventory.Add(troop.Config, 1);
         }
-        _troops.Clear();
+        troops.Clear();
     }
 
     private Pool GetPool(TroopConfig config)
     {
-        if (!_pools.ContainsKey(config))
-            _pools[config] = new Pool(config.Prefab, _poolParent);
-
-        return _pools[config];
+        if (!pools.TryGetValue(config, out Pool pool))
+        {
+            pool = new Pool(config.Prefab, poolParent);
+            pools[config] = pool;
+        }
+        return pool;
     }
 }

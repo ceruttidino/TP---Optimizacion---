@@ -1,18 +1,31 @@
 using UnityEngine;
 
-// NUEVO: gira un objeto para que "mire" hacia una dirección
 public static class Facing
 {
-    // Si tus sprites miran hacia ARRIBA dejalo en -90. Si miran hacia la DERECHA, poné 0.
     private const float SpriteAngleOffset = -90f;
 
     public static void Rotate(Transform target, Vector2 direction)
     {
-        // Sin dirección (ya llegó o está encima) no giramos, si no se "resetea" a 0 grados
+
         if (direction.sqrMagnitude < 0.0001f)
             return;
 
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + SpriteAngleOffset;
         target.rotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
+    public static void FaceHorizontally(Transform view, Vector2 direction)
+    {
+        if (direction.x > -0.01f && direction.x < 0.01f)
+            return;                                         
+
+        float sign = direction.x < 0f ? -1f : 1f;
+        Vector3 scale = view.localScale;
+
+        if (Mathf.Sign(scale.x) == sign)
+            return;                                         
+
+        scale.x = Mathf.Abs(scale.x) * sign;
+        view.localScale = scale;
     }
 }

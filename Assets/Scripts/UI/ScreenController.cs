@@ -62,13 +62,13 @@ public class ScreenController
         {
             screen = Screen.Defeat;
             string subtitle = "Llegaste a la wave " + (gameFlow.CurrentWave + 1) + ". Conservás tu dinero y tus tropas.";
-            view.ShowPopup("EL REFUGIO CAYÓ", subtitle, DefeatColor, "Reintentar wave", "Menú principal");
+            view.ShowPopup("EL CASTILLO CAYÓ", subtitle, DefeatColor, "Reintentar wave", "Menú principal");
         }
         else if (phase == GamePhase.Victory)
         {
             screen = Screen.Victory;
             string subtitle = "Resististe las " + gameFlow.TotalWaves + " waves.";
-            view.ShowPopup("¡SOBREVIVISTE!", subtitle, VictoryColor, "Menú principal", "Salir");
+            view.ShowPopup("¡VICTORIA!", subtitle, VictoryColor, "Menú principal", "Salir");
         }
     }
     private void OnPrimaryClicked()

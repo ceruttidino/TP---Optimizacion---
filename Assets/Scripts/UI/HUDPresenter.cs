@@ -2,9 +2,18 @@ using UnityEngine;
 
 public class HUDPresenter : IUpdatable
 {
-    // NUEVO: colores de la paleta
     private static readonly Color TextColor = new Color32(0xED, 0xED, 0xED, 0xFF);
     private static readonly Color MutedColor = new Color32(0x9A, 0xA3, 0xAD, 0xFF);
+
+    private const string HudFormat =
+        "<color=#9AA3AD>WAVE</color> {0:0}/{1:0}" +
+        "<space=60px><color=#9AA3AD>CASTILLO</color> {2:0}/{3:0}" +
+        "<space=60px><color=#F2C14E>{4:0} ORO</color>" +
+        "<space=60px><color=#9AA3AD>INVASORES</color> {5:0}";
+    private const string CountFormat = "x{0:0}";
+    private const string BuyFormat = "COMPRAR\n{0:0} ORO";
+    private const string UpgradeFormat = "MEJORAR\n{0:0} ORO";
+    private const string MaxLevelText = "NIVEL\nMÁX";
 
     private UIManager view;
     private GameFlow gameFlow;
@@ -18,6 +27,15 @@ public class HUDPresenter : IUpdatable
     private PlacementSystem placement;
     private TroopConfig[] troopTypes;
     private TroopSlotView[] slots;
+    private int lastWave = -1;
+    private int lastTotalWaves = -1;
+    private int lastHealth = -1;
+    private int lastMaxHealth = -1;
+    private int lastMoney = -1;
+    private int lastEnemiesLeft = -1;
+    private int[] lastLevels;
+    private int[] lastCounts;
+    private string[] nameFormats;       
 
     public HUDPresenter(UIManager view, GameFlow gameFlow, Nexus nexus, CurrencyManager currencyManager,
                         IEnemySpawner enemies, WaveSystem waveSystem, Inventory inventory, TroopUpgrades troopUpgrades,
@@ -43,6 +61,9 @@ public class HUDPresenter : IUpdatable
     private void CreateSlots()
     {
         slots = new TroopSlotView[troopTypes.Length];
+        lastLevels = new int[troopTypes.Length];                
+        lastCounts = new int[troopTypes.Length];               
+        nameFormats = new string[troopTypes.Length];          
 
         for (int i = 0; i < troopTypes.Length; i++)
         {
@@ -62,6 +83,11 @@ public class HUDPresenter : IUpdatable
             slot.BuyButton.onClick.AddListener(() => { shopManager.TryBuy(troop); Refresh(); });
             slot.UpgradeButton.onClick.AddListener(() => { shopManager.TryUpgrade(troop); Refresh(); });
 
+            nameFormats[i] = troop.name + "  <color=#9AA3AD><size=70%>NV {0:0}</size></color>";
+            slot.BuyText.SetText(BuyFormat, troop.BuyCost);     
+            lastLevels[i] = -1;
+            lastCounts[i] = -1;
+
             slots[i] = slot;
         }
     }
@@ -74,13 +100,26 @@ public class HUDPresenter : IUpdatable
     private void Refresh()
     {
         bool preparing = gameFlow.Phase == GamePhase.Preparation;
+
+        int wave = gameFlow.CurrentWave + 1;
+        int totalWaves = gameFlow.TotalWaves;
+        int health = Mathf.CeilToInt(nexus.Health);
+        int maxHealth = Mathf.CeilToInt(nexus.MaxHealth);
+        int money = currencyManager.Money;
         int enemiesLeft = enemies.AliveCount + waveSystem.RemainingToSpawn;
 
-        view.Hud.HudText.text =
-            "<color=#9AA3AD>WAVE</color> " + (gameFlow.CurrentWave + 1) + "/" + gameFlow.TotalWaves +
-            "<space=60px><color=#9AA3AD>REFUGIO</color> " + Mathf.CeilToInt(nexus.Health) + "/" + Mathf.CeilToInt(nexus.MaxHealth) +
-            "<space=60px><color=#F2C14E>$" + currencyManager.Money + "</color>" +
-            "<space=60px><color=#9AA3AD>ZOMBIES</color> " + enemiesLeft;
+        if (wave != lastWave || totalWaves != lastTotalWaves || health != lastHealth ||
+            maxHealth != lastMaxHealth || money != lastMoney || enemiesLeft != lastEnemiesLeft)
+        {
+            lastWave = wave;
+            lastTotalWaves = totalWaves;
+            lastHealth = health;
+            lastMaxHealth = maxHealth;
+            lastMoney = money;
+            lastEnemiesLeft = enemiesLeft;
+
+            view.Hud.HudText.SetText(HudFormat, wave, totalWaves, health, maxHealth, money, enemiesLeft);
+        }
 
         bool anyAvailable = false;
 
@@ -97,13 +136,23 @@ public class HUDPresenter : IUpdatable
 
             slot.SelectedMark.SetActive(preparing && troop == placement.Selected);
 
-            slot.NameText.text = troop.name + "  <color=#9AA3AD><size=70%>NV " + level + "</size></color>";
+            if (level != lastLevels[i])
+            {
+                lastLevels[i] = level;
+                slot.NameText.SetText(nameFormats[i], level);
 
-            slot.CountText.text = "x" + count;
-            slot.CountText.color = count > 0 ? TextColor : MutedColor;
+                if (maxLevel)
+                    slot.UpgradeText.SetText(MaxLevelText);
+                else
+                    slot.UpgradeText.SetText(UpgradeFormat, shopManager.GetUpgradeCost(troop));
+            }
 
-            slot.BuyText.text = "COMPRAR\n$" + troop.BuyCost;
-            slot.UpgradeText.text = maxLevel ? "NIVEL\nMÁX" : "MEJORAR\n$" + shopManager.GetUpgradeCost(troop);
+            if (count != lastCounts[i])
+            {
+                lastCounts[i] = count;
+                slot.CountText.SetText(CountFormat, count);
+                slot.CountText.color = count > 0 ? TextColor : MutedColor;
+            }
 
             slot.SelectButton.interactable = preparing;
             slot.BuyButton.interactable = preparing;

@@ -4,46 +4,59 @@ using UnityEngine;
 
 public class DamageNumberSystem : IUpdatable
 {
-    private const float Lifetime = 0.6f;          
-    private const float RiseSpeed = 1.5f;         
-    private const int MaxActive = 150;            
-    private const float BigHitThreshold = 10f;   
+    private const int MaxActive = 150;
+    private const float Duration = 0.6f;
+    private const float RiseSpeed = 1.5f;
+    private const float BigHitThreshold = 10f;
+    private const float NormalSize = 4f;
+    private const float BigSize = 6f;
+    private const float RandomOffset = 0.2f;
+    private const int SortingOrder = 100;
 
-    private static readonly Color NormalColor = Color.white;
-    private static readonly Color BigHitColor = new Color32(0xF2, 0xC1, 0x4E, 0xFF);
+    private static readonly Color NormalColor = new Color(0.93f, 0.93f, 0.93f);    
+    private static readonly Color BigColor = new Color(0.95f, 0.76f, 0.31f);      
 
-    private class FloatingNumber
+    private class DamageNumber
     {
         public TextMeshPro Text;
-        public float TimeLeft;
-        public float BaseScale;
+        public Color Color;
+        public float Timer;
     }
 
     private Transform parent;
-    private List<FloatingNumber> active = new List<FloatingNumber>();
-    private Stack<FloatingNumber> free = new Stack<FloatingNumber>();
+    private Stack<DamageNumber> free = new Stack<DamageNumber>();
+    private List<DamageNumber> active = new List<DamageNumber>(MaxActive);
 
     public DamageNumberSystem(Transform parent)
     {
         this.parent = parent;
+
+        for (int i = 0; i < MaxActive; i++)
+            free.Push(Create());
     }
 
     public void Show(Vector2 position, float damage)
     {
-        if (active.Count >= MaxActive)
-            return; 
+        DamageNumber number;
 
-        FloatingNumber number = free.Count > 0 ? free.Pop() : Create();
-        bool bigHit = damage >= BigHitThreshold;
+        if (free.Count > 0)
+        {
+            number = free.Pop();
+        }
+        else
+        {
+            number = active[0];
+            active.RemoveAt(0);
+        }
 
-        number.Text.text = Mathf.RoundToInt(damage).ToString();
+        bool big = damage >= BigHitThreshold;
 
-        number.Text.color = bigHit ? BigHitColor : NormalColor;
-        number.BaseScale = bigHit ? 1.4f : 1f;
-        number.TimeLeft = Lifetime;
-
-        Vector2 offset = new Vector2(Random.Range(-0.25f, 0.25f), 0.3f);
-        number.Text.transform.position = position + offset;
+        number.Text.SetText("{0:0}", damage);           
+        number.Text.fontSize = big ? BigSize : NormalSize;
+        number.Color = big ? BigColor : NormalColor;
+        number.Text.color = number.Color;
+        number.Text.transform.position = position + Random.insideUnitCircle * RandomOffset;
+        number.Timer = 0f;
         number.Text.gameObject.SetActive(true);
 
         active.Add(number);
@@ -53,46 +66,39 @@ public class DamageNumberSystem : IUpdatable
     {
         for (int i = active.Count - 1; i >= 0; i--)
         {
-            FloatingNumber number = active[i];
-            number.TimeLeft -= deltaTime;
+            DamageNumber number = active[i];
+            number.Timer += deltaTime;
 
-            if (number.TimeLeft <= 0f)
+            if (number.Timer >= Duration)
             {
                 number.Text.gameObject.SetActive(false);
-                free.Push(number);
                 active.RemoveAt(i);
+                free.Push(number);
                 continue;
             }
 
-            float progress = 1f - number.TimeLeft / Lifetime;
-
             number.Text.transform.position += Vector3.up * (RiseSpeed * deltaTime);
 
-            float pop = progress < 0.15f ? Mathf.Lerp(1.5f, 1f, progress / 0.15f) : 1f;
-            float scale = number.BaseScale * pop;
-            number.Text.transform.localScale = new Vector3(scale, scale, 1f);
-
-            Color color = number.Text.color;
-            color.a = progress < 0.5f ? 1f : 1f - (progress - 0.5f) / 0.5f;
+            float t = number.Timer / Duration;
+            Color color = number.Color;
+            color.a = 1f - t * t;                       
             number.Text.color = color;
         }
     }
 
-    private FloatingNumber Create()
+    private DamageNumber Create()
     {
         GameObject obj = new GameObject("DamageNumber");
         obj.transform.SetParent(parent, false);
 
         TextMeshPro text = obj.AddComponent<TextMeshPro>();
-        text.fontSize = 4f;
         text.alignment = TextAlignmentOptions.Center;
-        text.fontStyle = FontStyles.Bold;
-        text.sortingOrder = 20;                      
-        text.rectTransform.sizeDelta = new Vector2(3f, 1f);
+        text.textWrappingMode = TextWrappingModes.NoWrap;   
+        text.sortingOrder = SortingOrder;                   
 
         obj.SetActive(false);
 
-        FloatingNumber number = new FloatingNumber();
+        DamageNumber number = new DamageNumber();
         number.Text = text;
         return number;
     }

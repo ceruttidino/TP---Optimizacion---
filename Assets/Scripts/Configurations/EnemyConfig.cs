@@ -11,5 +11,6 @@ public class EnemyConfig : ScriptableObject
     public float AttackRange = 0.5f;
     public float PersueRange = 3f;
     public int ShardsDropAmount = 5;
-    public float ShakeOnDeath = 0f;   // NUEVO: 0 = no sacude la cámara al morir. Para el Élite, 0.3
+    public float ShakeOnDeath = 0f;
+    public UnitAnimations Animations;                       
 }

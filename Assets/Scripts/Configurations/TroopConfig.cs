@@ -21,4 +21,5 @@ public class TroopConfig : ScriptableObject
     public float AttackCooldown = 1f;
     public int BuyCost = 20;
     public int UpgradeCost = 30;
+    public UnitAnimations Animations;                       
 }
