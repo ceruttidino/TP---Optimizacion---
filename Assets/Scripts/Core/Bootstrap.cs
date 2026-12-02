@@ -8,6 +8,7 @@ public class Bootstrap : MonoBehaviour
     [SerializeField] private Transform poolParent;
     [SerializeField] private TroopConfig[] troopTypes;
     [SerializeField] private UIManager uiManager;
+    [SerializeField] private DebugSettings debugSettings;            
 
     private CustomUpdateManager updateManager;
     private PlayArea playArea;                     
@@ -40,6 +41,7 @@ public class Bootstrap : MonoBehaviour
 
     private void Awake()
     {
+        Pool.PoolingEnabled = debugSettings.UsePooling;               
         updateManager = new CustomUpdateManager(0.2f);
         playArea = new PlayArea(Camera.main, gameSettings.BottomBarScreenFraction);                 
         nexusView.position = playArea.Playable.center;                                             
@@ -129,8 +131,23 @@ public class Bootstrap : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F) && gameFlow.Phase == GamePhase.Combat)
             waveButton.ToggleSpeed();
 
-        if (Input.GetKeyDown(KeyCode.K))
-            enemies.RemoveAll(); 
+        if (debugSettings.EnableDebugKeys)
+        {
+            if (Input.GetKeyDown(KeyCode.K))
+                enemies.RemoveAll();            
+
+            if (Input.GetKeyDown(KeyCode.T))
+                SpawnStressTest();              
+        }
+    }
+
+    private void SpawnStressTest()
+    {
+        if (gameFlow.Phase != GamePhase.Combat || debugSettings.StressEnemy == null)
+            return;
+
+        for (int i = 0; i < debugSettings.StressCount; i++)
+            enemies.Spawn(debugSettings.StressEnemy, playArea.RandomPointOutside(gameSettings.SpawnMargin));
     }
 
     private void OnPhaseChanged(GamePhase phase)

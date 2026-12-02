@@ -3,9 +3,11 @@ using UnityEngine;
 
 public class Pool
 {
+    public static bool PoolingEnabled = true;
+
     private GameObject prefab;
     private Transform parent;
-    private Stack<GameObject> _free = new Stack<GameObject>();
+    private Stack<GameObject> free = new Stack<GameObject>();
 
     public Pool(GameObject prefab, Transform parent)
     {
@@ -16,10 +18,10 @@ public class Pool
     public GameObject Get(Vector2 position)
     {
         GameObject obj;
-        if (_free.Count > 0)
-            obj = _free.Pop();                            // reciclo uno apagado
+        if (PoolingEnabled && free.Count > 0)               
+            obj = free.Pop();
         else
-            obj = Object.Instantiate(prefab, parent);   // no hay: creo uno nuevo
+            obj = Object.Instantiate(prefab, parent);
 
         obj.transform.position = position;
         obj.SetActive(true);
@@ -28,7 +30,13 @@ public class Pool
 
     public void Release(GameObject obj)
     {
+        if (!PoolingEnabled)
+        {
+            Object.Destroy(obj);
+            return;
+        }
+
         obj.SetActive(false);
-        _free.Push(obj);
+        free.Push(obj);
     }
 }
