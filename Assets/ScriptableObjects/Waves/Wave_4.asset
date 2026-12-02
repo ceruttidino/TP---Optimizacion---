@@ -14,9 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WaveConfig
   Groups:
   - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
-    Count: 10
+    Count: 15
   - Enemy: {fileID: 11400000, guid: 412bf0236e69f9146b34764f6ae9df77, type: 2}
     Count: 8
   - Enemy: {fileID: 11400000, guid: 101200ac26d8f6940b971ae2de81bb01, type: 2}
+    Count: 3
+  - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
+    Count: 13
+  - Enemy: {fileID: 11400000, guid: 412bf0236e69f9146b34764f6ae9df77, type: 2}
+    Count: 4
+  - Enemy: {fileID: 11400000, guid: 101200ac26d8f6940b971ae2de81bb01, type: 2}
     Count: 2
-  SpawnInterval: 0.8
+  SpawnInterval: 1.3
+  BurstSize: 5
+  ClearBonus: 30

@@ -1,4 +1,4 @@
-using System;                       // NUEVO: para Action
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,11 +9,12 @@ public class CustomUpdateManager
 
     private float slowInterval;
     private float slowTimer;
+    private float hitStopTimer;                 
 
     public bool IsPaused { get; private set; }
     public float TimeScale { get; set; } = 1f;
 
-    public event Action<bool> PausedChanged;   // NUEVO: avisa cuando se pausa (true) o se reanuda (false)
+    public event Action<bool> PausedChanged;
 
     public CustomUpdateManager(float slowInterval)
     {
@@ -46,7 +47,6 @@ public class CustomUpdateManager
         slow.Remove(system);
     }
 
-    // CAMBIADO: ahora avisan con el evento
     public void Pause()
     {
         IsPaused = true;
@@ -59,10 +59,22 @@ public class CustomUpdateManager
         PausedChanged?.Invoke(false);
     }
 
+    public void HitStop(float duration)
+    {
+        if (duration > hitStopTimer)
+            hitStopTimer = duration;
+    }
+
     public void Tick(float deltaTime)
     {
         if (IsPaused)
             return;
+
+        if (hitStopTimer > 0f)
+        {
+            hitStopTimer -= deltaTime;
+            return;
+        }
 
         float scaledDelta = deltaTime * TimeScale;
 

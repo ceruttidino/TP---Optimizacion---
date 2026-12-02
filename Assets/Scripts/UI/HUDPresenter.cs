@@ -2,28 +2,33 @@ using UnityEngine;
 
 public class HUDPresenter : IUpdatable
 {
-    private UIManager uiManager;
+    // NUEVO: colores de la paleta
+    private static readonly Color TextColor = new Color32(0xED, 0xED, 0xED, 0xFF);
+    private static readonly Color MutedColor = new Color32(0x9A, 0xA3, 0xAD, 0xFF);
+
+    private UIManager view;
     private GameFlow gameFlow;
     private Nexus nexus;
     private CurrencyManager currencyManager;
     private IEnemySpawner enemies;
-    private WaveSystem waves;
+    private WaveSystem waveSystem;
     private Inventory inventory;
     private TroopUpgrades troopUpgrades;
     private ShopManager shopManager;
     private PlacementSystem placement;
     private TroopConfig[] troopTypes;
-    private TroopSlotView[] troopSlots;
+    private TroopSlotView[] slots;
 
-    public HUDPresenter(UIManager uiManager, GameFlow gameFlow, Nexus nexus, CurrencyManager currencyManager, IEnemySpawner enemies, WaveSystem waves,
-                        Inventory inventory, TroopUpgrades troopUpgrades, ShopManager shopManager, PlacementSystem placement, TroopConfig[] troopTypes)
+    public HUDPresenter(UIManager view, GameFlow gameFlow, Nexus nexus, CurrencyManager currencyManager,
+                        IEnemySpawner enemies, WaveSystem waveSystem, Inventory inventory, TroopUpgrades troopUpgrades,
+                        ShopManager shopManager, PlacementSystem placement, TroopConfig[] troopTypes)
     {
-        this.uiManager = uiManager;
+        this.view = view;
         this.gameFlow = gameFlow;
         this.nexus = nexus;
         this.currencyManager = currencyManager;
         this.enemies = enemies;
-        this.waves = waves;
+        this.waveSystem = waveSystem;
         this.inventory = inventory;
         this.troopUpgrades = troopUpgrades;
         this.shopManager = shopManager;
@@ -34,23 +39,29 @@ public class HUDPresenter : IUpdatable
         Refresh();
     }
 
-    // Crea un casillero por cada tipo de tropa (se hace una sola vez, al arrancar)
     private void CreateSlots()
     {
-        troopSlots = new TroopSlotView[troopTypes.Length];
+        slots = new TroopSlotView[troopTypes.Length];
 
         for (int i = 0; i < troopTypes.Length; i++)
         {
-            // Copias locales: cada botón tiene que acordarse de SU tropa
             int index = i;
-            TroopConfig troop =troopTypes[i];
+            TroopConfig troop = troopTypes[i];
 
-            TroopSlotView slot = Object.Instantiate(uiManager.SlotPrefab, uiManager.SlotsContainer);
+            TroopSlotView slot = Object.Instantiate(view.TroopBar.SlotPrefab, view.TroopBar.SlotsContainer);
+
+            SpriteRenderer troopSprite = troop.Prefab.GetComponentInChildren<SpriteRenderer>();
+            if (troopSprite != null)
+            {
+                slot.Icon.sprite = troopSprite.sprite;
+                slot.Icon.color = troopSprite.color;
+            }
+
             slot.SelectButton.onClick.AddListener(() => { placement.Select(index); Refresh(); });
             slot.BuyButton.onClick.AddListener(() => { shopManager.TryBuy(troop); Refresh(); });
             slot.UpgradeButton.onClick.AddListener(() => { shopManager.TryUpgrade(troop); Refresh(); });
 
-            troopSlots[i] = slot;
+            slots[i] = slot;
         }
     }
 
@@ -62,28 +73,32 @@ public class HUDPresenter : IUpdatable
     private void Refresh()
     {
         bool preparing = gameFlow.Phase == GamePhase.Preparation;
-        int enemiesLeft = enemies.AliveCount + waves.RemainingToSpawn;
+        int enemiesLeft = enemies.AliveCount + waveSystem.RemainingToSpawn;
 
-        uiManager.HudText.text =
-            "Wave " + (gameFlow.CurrentWave + 1) + "/" + gameFlow.TotalWaves +
-            "     Nexo " + Mathf.CeilToInt(nexus.Health) + "/" + Mathf.CeilToInt(nexus.MaxHealth) +
-            "     $" + currencyManager.Money +
-            "     Enemigos: " + enemiesLeft;
+        view.Hud.HudText.text =
+            "<color=#9AA3AD>WAVE</color> " + (gameFlow.CurrentWave + 1) + "/" + gameFlow.TotalWaves +
+            "<space=60px><color=#9AA3AD>REFUGIO</color> " + Mathf.CeilToInt(nexus.Health) + "/" + Mathf.CeilToInt(nexus.MaxHealth) +
+            "<space=60px><color=#F2C14E>$" + currencyManager.Money + "</color>" +
+            "<space=60px><color=#9AA3AD>ZOMBIES</color> " + enemiesLeft;
 
-        for (int i = 0; i < troopSlots.Length; i++)
+        for (int i = 0; i < slots.Length; i++)
         {
             TroopConfig troop = troopTypes[i];
-            TroopSlotView slot = troopSlots[i];
+            TroopSlotView slot = slots[i];
             int level = troopUpgrades.GetLevel(troop);
             bool maxLevel = level >= TroopUpgrades.MaxLevel;
+            int count = inventory.GetCount(troop);
 
-            // Marca con ">" la tropa seleccionada
-            slot.NameText.text = (troop == placement.Selected ? "> " : "") + troop.name + " Nv" + level;
-            slot.CountText.text = "x" + inventory.GetCount(troop);
-            slot.BuyText.text = "Comprar $" + troop.BuyCost;
-            slot.UpgradeText.text = maxLevel ? "Nivel MAX" : "Mejorar $" + shopManager.GetUpgradeCost(troop);
+            slot.SelectedMark.SetActive(preparing && troop == placement.Selected);
 
-            // Solo se compra, mejora y elige en preparación
+            slot.NameText.text = troop.name + "  <color=#9AA3AD><size=70%>NV " + level + "</size></color>";
+
+            slot.CountText.text = "x" + count;
+            slot.CountText.color = count > 0 ? TextColor : MutedColor;
+
+            slot.BuyText.text = "COMPRAR\n$" + troop.BuyCost;
+            slot.UpgradeText.text = maxLevel ? "NIVEL\nMÁX" : "MEJORAR\n$" + shopManager.GetUpgradeCost(troop);
+
             slot.SelectButton.interactable = preparing;
             slot.BuyButton.interactable = preparing;
             slot.UpgradeButton.interactable = preparing && !maxLevel;

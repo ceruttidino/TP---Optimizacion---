@@ -1,31 +1,33 @@
 using System;
 using UnityEngine;
 
-// se spawnean por grupo de enemigos
 public class WaveSystem : IUpdatable
 {
+    private const float BurstSpread = 1.2f;  
+
     private WaveConfig[] waves;
     private IEnemySpawner spawner;
-    private Vector2 center;
-    private float spawnRadius;
+    private PlayArea playArea;
+    private float spawnMargin;
 
     private WaveConfig current;
-    private int groupIndex; // en qué grupo vamos
-    private int spawnedInGroup; // cuántos salieron de ese grupo
-    private int spawnedTotal; // cuántos salieron en toda la wave
+    private int groupIndex;
+    private int spawnedInGroup;
+    private int spawnedTotal;
     private int totalToSpawn;
     private float timer;
     private bool running;
 
     public event Action Cleared;
     public int RemainingToSpawn { get { return running ? totalToSpawn - spawnedTotal : 0; } }
+    public WaveConfig Current { get { return current; } } 
 
-    public WaveSystem(WaveConfig[] waves, IEnemySpawner spawner, Vector2 center, float spawnRadius)
+    public WaveSystem(WaveConfig[] waves, IEnemySpawner spawner, PlayArea playArea, float spawnMargin)
     {
         this.waves = waves;
         this.spawner = spawner;
-        this.center = center;
-        this.spawnRadius = spawnRadius;
+        this.playArea = playArea;
+        this.spawnMargin = spawnMargin;
     }
 
     public void StartWave(int index)
@@ -49,19 +51,17 @@ public class WaveSystem : IUpdatable
         if (!running)
             return;
 
-        // Todavía quedan enemigos por salir
         if (spawnedTotal < totalToSpawn)
         {
             timer -= deltaTime;
             if (timer <= 0f)
             {
-                SpawnNext();
+                SpawnBurst();                      
                 timer = current.SpawnInterval;
             }
             return;
         }
 
-        // Ya salieron todos: la wave termina cuando no queda ninguno vivo
         if (spawner.AliveCount == 0)
         {
             running = false;
@@ -69,9 +69,20 @@ public class WaveSystem : IUpdatable
         }
     }
 
-    private void SpawnNext()
+    private void SpawnBurst()
     {
-        // Si el grupo actual ya terminó, pasar al siguiente
+        Vector2 origin = playArea.RandomPointOutside(spawnMargin);
+        int burst = Mathf.Max(1, current.BurstSize);
+
+        for (int i = 0; i < burst && spawnedTotal < totalToSpawn; i++)
+        {
+            Vector2 offset = UnityEngine.Random.insideUnitCircle * BurstSpread;
+            SpawnNext(origin + offset);
+        }
+    }
+
+    private void SpawnNext(Vector2 position)
+    {
         while (spawnedInGroup >= current.Groups[groupIndex].Count)
         {
             groupIndex++;
@@ -79,16 +90,8 @@ public class WaveSystem : IUpdatable
         }
 
         SpawnGroup group = current.Groups[groupIndex];
-        spawner.Spawn(group.Enemy, RandomSpawnPoint());
+        spawner.Spawn(group.Enemy, position);
         spawnedInGroup++;
         spawnedTotal++;
-    }
-
-
-    private Vector2 RandomSpawnPoint()
-    {
-        float angle = UnityEngine.Random.Range(0f, 360f) * Mathf.Deg2Rad;
-        Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-        return center + direction * spawnRadius;
     }
 }

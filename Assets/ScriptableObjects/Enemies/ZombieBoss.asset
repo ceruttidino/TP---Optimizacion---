@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 941773b3cab76cf49ad542da675027f4, type: 3}
-  m_Name: Mecha_Warrior
+  m_Name: ZombieBoss
   m_EditorClassIdentifier: Assembly-CSharp::EnemyConfig
-  Prefab: {fileID: 2712957220882944661, guid: c5e0aad97195c454fbaaf56e72ff647f, type: 3}
-  MaxHealth: 40
-  Speed: 1.2
-  Damage: 10
-  AttackCooldown: 1.5
-  AttackRange: 0.6
-  PersueRange: 3
-  ShardsDropAmount: 15
-  ShakeOnDeath: 0.1
+  Prefab: {fileID: 5431114011088062642, guid: 685e77055d9a6634a82430e0660303a5, type: 3}
+  MaxHealth: 180
+  Speed: 0.9
+  Damage: 25
+  AttackCooldown: 1.6
+  AttackRange: 0.8
+  PersueRange: 4
+  ShardsDropAmount: 25
+  ShakeOnDeath: 0.3

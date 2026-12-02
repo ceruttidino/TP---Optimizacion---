@@ -9,10 +9,20 @@ public class Enemy
     public Vector2 Position;
     public float Health;
     public float AttackTimer;
+    public float Radius;
+    public Vector2 KnockbackVelocity;
     public Troop Target;
     public UnitFeedback Feedback = new UnitFeedback();
 
     public bool IsAlive { get { return Health > 0f; } }
+    public void Push(Vector2 direction, float force)
+    {
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        float mass = Mathf.Max(0.2f, Radius * 2f); 
+        KnockbackVelocity += direction.normalized * (force / mass);
+    }
 }
 
 public interface IEnemySpawner
@@ -23,23 +33,24 @@ public interface IEnemySpawner
 
 public class EnemySystem : IUpdatable, IEnemySpawner
 {
-    private Nexus _nexus;
-    private HealthBars _bars;
-    private Transform _poolParent;
-    private List<Enemy> _enemies = new List<Enemy>();
-    private Dictionary<EnemyConfig, Pool> _pools = new Dictionary<EnemyConfig, Pool>();
+    private const float KnockbackDamping = 10f;
+    private Nexus nexus;
+    private HealthBars bars;
+    private Transform poolParent;
+    private List<Enemy> enemies = new List<Enemy>();
+    private Dictionary<EnemyConfig, Pool> pools = new Dictionary<EnemyConfig, Pool>();
 
     public bool IsActive { get; set; }
-    public int AliveCount { get { return _enemies.Count; } }
-    public List<Enemy> Enemies { get { return _enemies; } }
+    public int AliveCount { get { return enemies.Count; } }
+    public List<Enemy> Enemies { get { return enemies; } }
 
     public event Action<Enemy> EnemyKilled;
 
     public EnemySystem(Nexus nexus, HealthBars bars, Transform poolParent)
     {
-        _nexus = nexus;
-        _bars = bars;
-        _poolParent = poolParent;
+        this.nexus = nexus;
+        this.bars = bars;
+        this.poolParent = poolParent;
     }
 
     public void Spawn(EnemyConfig config, Vector2 position)
@@ -55,9 +66,10 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         enemy.Position = position;
         enemy.Health = config.MaxHealth;
         enemy.View = GetPool(config).Get(position);
-        enemy.Feedback.Attach(enemy.View, _bars);
+        enemy.Feedback.Attach(enemy.View, bars);
         enemy.Feedback.SetMaxHealth(enemy.Health);
-        _enemies.Add(enemy);
+        enemy.Radius = config.Prefab.transform.localScale.x * 0.5f;
+        enemies.Add(enemy);
     }
 
     public void Tick(float deltaTime)
@@ -65,15 +77,17 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         if (!IsActive)
             return;
 
-        for (int i = _enemies.Count - 1; i >= 0; i--)
+        for (int i = enemies.Count - 1; i >= 0; i--)
         {
-            Enemy enemy = _enemies[i];
+            Enemy enemy = enemies[i];
 
             if (!enemy.IsAlive)
             {
                 Kill(i);
                 continue;
             }
+
+            ApplyKnockback(enemy, deltaTime);
 
             if (enemy.Target != null && enemy.Target.IsAlive)
             {
@@ -82,17 +96,16 @@ public class EnemySystem : IUpdatable, IEnemySpawner
             }
             else
             {
-                if (MoveTo(enemy, _nexus.Position, _nexus.Radius, deltaTime) && ReadyToAttack(enemy, deltaTime))
-                    _nexus.TakeDamage(enemy.Config.Damage);
+                if (MoveTo(enemy, nexus.Position, nexus.Radius + enemy.Radius + 0.05f, deltaTime) && ReadyToAttack(enemy, deltaTime))
+                    nexus.TakeDamage(enemy.Config.Damage);
             }
 
-            enemy.Feedback.Tick(deltaTime, enemy.Health, enemy.Position, _bars);
+            enemy.Feedback.Tick(deltaTime, enemy.Health, enemy.Position, bars);
         }
     }
 
     private bool MoveTo(Enemy enemy, Vector2 target, float range, float deltaTime)
     {
-        // NUEVO: mirar hacia donde va (o hacia lo que está atacando)
         Facing.Rotate(enemy.View.transform, target - enemy.Position);
 
         if (Vector2.Distance(enemy.Position, target) <= range)
@@ -113,32 +126,46 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         return true;
     }
 
+    private void ApplyKnockback(Enemy enemy, float deltaTime)
+    {
+        if (enemy.KnockbackVelocity.sqrMagnitude < 0.001f)
+        {
+            enemy.KnockbackVelocity = Vector2.zero;
+            return;
+        }
+
+        enemy.Position += enemy.KnockbackVelocity * deltaTime;
+        enemy.View.transform.position = enemy.Position;
+
+        enemy.KnockbackVelocity *= Mathf.Exp(-KnockbackDamping * deltaTime);
+    }
+
     private void Kill(int index)
     {
-        Enemy enemy = _enemies[index];
-        enemy.Feedback.Detach(_bars);
+        Enemy enemy = enemies[index];
+        enemy.Feedback.Detach(bars);
         GetPool(enemy.Config).Release(enemy.View);
-        _enemies.RemoveAt(index);
+        enemies.RemoveAt(index);
         EnemyKilled?.Invoke(enemy);
     }
 
     public void RemoveAll()
     {
-        for (int i = _enemies.Count - 1; i >= 0; i--)
+        for (int i = enemies.Count - 1; i >= 0; i--)
         {
-            Enemy enemy = _enemies[i];
+            Enemy enemy = enemies[i];
             enemy.Health = 0f;
-            enemy.Feedback.Detach(_bars);
+            enemy.Feedback.Detach(bars);
             GetPool(enemy.Config).Release(enemy.View);
         }
-        _enemies.Clear();
+        enemies.Clear();
     }
 
     private Pool GetPool(EnemyConfig config)
     {
-        if (!_pools.ContainsKey(config))
-            _pools[config] = new Pool(config.Prefab, _poolParent);
+        if (!pools.ContainsKey(config))
+            pools[config] = new Pool(config.Prefab, poolParent);
 
-        return _pools[config];
+        return pools[config];
     }
 }

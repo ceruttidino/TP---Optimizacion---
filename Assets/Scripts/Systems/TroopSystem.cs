@@ -10,6 +10,7 @@ public class Troop
     public float Health;
     public float Damage;
     public float AttackTimer;
+    public float Radius;
     public Enemy Target;
     public UnitFeedback Feedback = new UnitFeedback();
 
@@ -28,7 +29,7 @@ public class TroopSystem : IUpdatable
 
     public bool IsActive { get; set; }
 
-    public event Action<Vector2> MeleeHit;
+    public event Action<Vector2, float> MeleeHit; 
     public List<Troop> Troops { get { return _troops; } }
 
     public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, HealthBars bars, Transform poolParent)
@@ -51,6 +52,7 @@ public class TroopSystem : IUpdatable
         troop.View = GetPool(config).Get(position);
         troop.Feedback.Attach(troop.View, _bars);
         ApplyStats(troop);
+        troop.Radius = config.Prefab.transform.localScale.x * 0.5f;
         _troops.Add(troop);
         return true;
     }
@@ -90,7 +92,6 @@ public class TroopSystem : IUpdatable
             if (troop.Target == null || !troop.Target.IsAlive)
                 continue;
 
-            // NUEVO: mirar hacia el enemigo (mientras camina y mientras ataca)
             Facing.Rotate(troop.View.transform, troop.Target.Position - troop.Position);
 
             if (Vector2.Distance(troop.Position, troop.Target.Position) > troop.Config.AttackRange)
@@ -111,14 +112,17 @@ public class TroopSystem : IUpdatable
 
     private void Attack(Troop troop)
     {
-        if (troop.Config.ProjectilePrefab == null)
+        ProjectileSettings projectile = troop.Config.Projectile; 
+
+        if (projectile.Prefab == null)
         {
             troop.Target.Health -= troop.Damage;
-            MeleeHit?.Invoke(troop.Target.Position);    // NUEVO
+            troop.Target.Push(troop.Target.Position - troop.Position, troop.Damage * 0.75f);
+            MeleeHit?.Invoke(troop.Target.Position, troop.Damage);
         }
         else
         {
-            projectiles.Fire(troop.Config.ProjectilePrefab, troop.Position, troop.Target, troop.Damage, troop.Config.ProjectileSpeed);
+            projectiles.Fire(projectile.Prefab, troop.Position, troop.Target, troop.Damage, projectile.Speed, projectile.ExplosionRadius);
         }
     }
 

@@ -1,14 +1,23 @@
 using UnityEngine;
 
-[CreateAssetMenu(menuName = "Outpost/Game Settings")]
+[CreateAssetMenu(menuName = "CrazyOpti/Game Settings")]
 public class GameSettings : ScriptableObject
 {
+    [Header("Nexo")]
     public float NexusHealth = 100f;
-    public float SpawnRadius = 10f;
+    public float NexusRadius = 1f;                    
+
+    [Header("Mapa")]
+    public float SpawnMargin = 1.5f;                  
+    public float BottomBarScreenFraction = 0.17f;   
+
+    [Header("Inicio de partida")]
     public int StartingTroopAmount = 3;
     public int StartingMoney = 50;
+
+    [Header("Prefabs y efectos")]
     public GameObject HealthBarPrefab;
     public Sprite RangeCircleSprite;
-    public ParticleSystem DeathVfx;   // NUEVO: explosión al morir un enemigo
-    public ParticleSystem HitVfx;     // NUEVO: chispazo cuando pega una bala o un golpe
+    public ParticleSystem DeathVfx;
+    public ParticleSystem HitVfx;
 }

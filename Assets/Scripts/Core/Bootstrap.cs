@@ -10,6 +10,7 @@ public class Bootstrap : MonoBehaviour
     [SerializeField] private UIManager uiManager;
 
     private CustomUpdateManager updateManager;
+    private PlayArea playArea;                     
     private GameFlow gameFlow;
     private Nexus nexus;
     private EnemySystem enemies;
@@ -30,18 +31,25 @@ public class Bootstrap : MonoBehaviour
     private CameraShake cameraShake;
     private WaveButton waveButton;
     private WaveAnnouncer waveAnnouncer;
-    private VfxSystem vfx;                           // NUEVO
+    private VfxSystem vfx;
+    private SeparationSystem separation;
+    private NexusObstacleSystem nexusObstacle;
+    private DamageNumberSystem damageNumbers;
+    private BloodSystem blood;                                                   
 
     private void Awake()
     {
-        // 1) Crear las piezas y pasarle a cada una lo que necesita
         updateManager = new CustomUpdateManager(0.2f);
+        playArea = new PlayArea(Camera.main, gameSettings.BottomBarScreenFraction);                 
+        nexusView.position = playArea.Playable.center;                                             
+
         gameFlow = new GameFlow(waves.Length);
-        nexus = new Nexus(nexusView.position, 1f, gameSettings.NexusHealth);
+        nexus = new Nexus(nexusView.position, gameSettings.NexusRadius, gameSettings.NexusHealth);  
         healthBars = new HealthBars(gameSettings.HealthBarPrefab, poolParent);
         nexusFeedback = new NexusView(nexus, nexusView.gameObject, healthBars);
         enemies = new EnemySystem(nexus, healthBars, poolParent);
-        waveSystem = new WaveSystem(waves, enemies, nexus.Position, gameSettings.SpawnRadius);
+        separation = new SeparationSystem(enemies.Enemies);
+        waveSystem = new WaveSystem(waves, enemies, playArea, gameSettings.SpawnMargin);           
 
         inventory = new Inventory();
         for (int i = 0; i < troopTypes.Length; i++)
@@ -51,21 +59,23 @@ public class Bootstrap : MonoBehaviour
         troopUpgrades = new TroopUpgrades();
         shopManager = new ShopManager(currencyManager, inventory, troopUpgrades);
 
-        projectiles = new ProjectileSystem(poolParent);
+        projectiles = new ProjectileSystem(poolParent, enemies.Enemies);
         troops = new TroopSystem(inventory, troopUpgrades, projectiles, healthBars, poolParent);
+        nexusObstacle = new NexusObstacleSystem(nexus, enemies.Enemies, troops.Troops);
         targeting = new TargetingSystem(troops.Troops, enemies.Enemies, Camera.main);
         preview = new PlacementPreview(gameSettings.RangeCircleSprite);
-        placement = new PlacementSystem(gameFlow, troops, inventory, nexus, Camera.main, troopTypes, preview);
-        vfx = new VfxSystem(poolParent, updateManager);                                    // NUEVO
+        placement = new PlacementSystem(gameFlow, troops, inventory, nexus, Camera.main, troopTypes, preview, playArea);  
+        vfx = new VfxSystem(poolParent, updateManager);
+        damageNumbers = new DamageNumberSystem(poolParent);
+        blood = new BloodSystem(gameSettings.RangeCircleSprite, poolParent); 
 
         screens = new ScreenController(uiManager, gameFlow, updateManager);
         hudPresenter = new HUDPresenter(uiManager, gameFlow, nexus, currencyManager, enemies, waveSystem,
                                         inventory, troopUpgrades, shopManager, placement, troopTypes);
         cameraShake = new CameraShake(Camera.main.transform);
-        waveButton = new WaveButton(uiManager.StartWaveButton, gameFlow, updateManager);
+        waveButton = new WaveButton(uiManager.Hud.StartWaveButton, gameFlow, updateManager);
         waveAnnouncer = new WaveAnnouncer(uiManager.transform);
 
-        // 2) Conectar eventos: "cuando pase X, avisale a Y"
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
         gameFlow.PhaseChanged += waveButton.OnPhaseChanged;
@@ -75,16 +85,19 @@ public class Bootstrap : MonoBehaviour
         enemies.EnemyKilled += OnEnemyKilled;
         nexus.Damaged += OnNexusDamaged;
         nexus.Destroyed += OnNexusDestroyed;
-        projectiles.Hit += OnHit;                    // NUEVO
-        troops.MeleeHit += OnHit;                    // NUEVO (el mismo efecto para balas y golpes)
+        projectiles.Hit += OnHit;
+        troops.MeleeHit += OnHit;
+        projectiles.Exploded += OnExplosion;
 
-        // 3) Registrar en el Update Manager (el orden importa)
         updateManager.AddFast(placement);
         updateManager.AddFast(waveSystem);
         updateManager.AddFast(troops);
         updateManager.AddFast(enemies);
+        updateManager.AddFast(separation);
+        updateManager.AddFast(nexusObstacle);
         updateManager.AddFast(projectiles);
-        updateManager.AddFast(vfx);                  // NUEVO
+        updateManager.AddFast(vfx);
+        updateManager.AddFast(damageNumbers);
         updateManager.AddFast(nexusFeedback);
         updateManager.AddFast(cameraShake);
         updateManager.AddFast(waveAnnouncer);
@@ -92,7 +105,6 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddSlow(hudPresenter);
     }
 
-    // El ÚNICO Update del proyecto
     private void Update()
     {
         ReadInput();
@@ -114,7 +126,7 @@ public class Bootstrap : MonoBehaviour
             waveButton.ToggleSpeed();
 
         if (Input.GetKeyDown(KeyCode.K))
-            enemies.RemoveAll(); // DEBUG: matar a todos (sacalo antes de entregar)
+            enemies.RemoveAll(); 
     }
 
     private void OnPhaseChanged(GamePhase phase)
@@ -140,6 +152,7 @@ public class Bootstrap : MonoBehaviour
             enemies.RemoveAll();
             projectiles.RemoveAll();
             troops.ReturnAllToInventory();
+            blood.Clear();
             nexus.Repair();
         }
     }
@@ -155,24 +168,36 @@ public class Bootstrap : MonoBehaviour
 
     private void OnWaveCleared()
     {
+        int bonus = waveSystem.Current.ClearBonus;               
+        currencyManager.Add(bonus);                             
+
         if (gameFlow.Phase == GamePhase.Preparation)
-            waveAnnouncer.Show("¡WAVE SUPERADA!");
+            waveAnnouncer.Show("¡WAVE SUPERADA!  +$" + bonus);   
     }
 
-    // CAMBIADO: ahora recibe el Enemy (para saber dónde murió)
     private void OnEnemyKilled(Enemy enemy)
     {
-        currencyManager.Add(enemy.Config.ShardsDropAmount);         // CAMBIADO: enemy.Config.
-        vfx.Play(gameSettings.DeathVfx, enemy.Position);            // NUEVO: explosión
+        currencyManager.Add(enemy.Config.ShardsDropAmount);
+        vfx.Play(gameSettings.DeathVfx, enemy.Position);
+        blood.Splat(enemy.Position, enemy.Radius * 2.5f);                    
 
-        if (enemy.Config.ShakeOnDeath > 0f)                         // CAMBIADO: enemy.Config.
+        if (enemy.Config.ShakeOnDeath > 0f)
+        {
             cameraShake.Shake(enemy.Config.ShakeOnDeath, 0.3f);
+            updateManager.HitStop(enemy.Config.ShakeOnDeath * 0.3f);
+        }
     }
 
-    // NUEVO: chispazo donde pegó una bala o un golpe
-    private void OnHit(Vector2 position)
+    private void OnHit(Vector2 position, float damage)
     {
         vfx.Play(gameSettings.HitVfx, position);
+        damageNumbers.Show(position, damage);
+    }
+
+    private void OnExplosion(Vector2 position, float radius)
+    {
+        vfx.Play(gameSettings.DeathVfx, position);
+        cameraShake.Shake(0.12f, 0.15f);
     }
 
     private void OnNexusDamaged()
@@ -183,5 +208,6 @@ public class Bootstrap : MonoBehaviour
     private void OnNexusDestroyed()
     {
         cameraShake.Shake(0.5f, 0.6f);
+        updateManager.HitStop(0.15f); 
     }
 }

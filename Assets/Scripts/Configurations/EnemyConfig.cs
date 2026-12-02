@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu(menuName = "Outpost/Enemy")]
+[CreateAssetMenu(menuName = "CrazyOpti/Enemy")]
 public class EnemyConfig : ScriptableObject
 {
     public GameObject Prefab;

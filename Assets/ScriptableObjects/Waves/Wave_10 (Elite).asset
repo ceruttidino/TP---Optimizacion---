@@ -14,11 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WaveConfig
   Groups:
   - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
-    Count: 25
+    Count: 35
   - Enemy: {fileID: 11400000, guid: 412bf0236e69f9146b34764f6ae9df77, type: 2}
-    Count: 20
+    Count: 18
   - Enemy: {fileID: 11400000, guid: 101200ac26d8f6940b971ae2de81bb01, type: 2}
-    Count: 15
+    Count: 13
   - Enemy: {fileID: 11400000, guid: cc6c327f0ab0dbd47bdd9879df3166f6, type: 2}
-    Count: 3
-  SpawnInterval: 0.4
+    Count: 1
+  - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
+    Count: 35
+  - Enemy: {fileID: 11400000, guid: 412bf0236e69f9146b34764f6ae9df77, type: 2}
+    Count: 18
+  - Enemy: {fileID: 11400000, guid: 101200ac26d8f6940b971ae2de81bb01, type: 2}
+    Count: 13
+  - Enemy: {fileID: 11400000, guid: cc6c327f0ab0dbd47bdd9879df3166f6, type: 2}
+    Count: 1
+  - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
+    Count: 35
+  - Enemy: {fileID: 11400000, guid: 412bf0236e69f9146b34764f6ae9df77, type: 2}
+    Count: 19
+  - Enemy: {fileID: 11400000, guid: 101200ac26d8f6940b971ae2de81bb01, type: 2}
+    Count: 14
+  - Enemy: {fileID: 11400000, guid: cc6c327f0ab0dbd47bdd9879df3166f6, type: 2}
+    Count: 1
+  SpawnInterval: 0.8
+  BurstSize: 8
+  ClearBonus: 60

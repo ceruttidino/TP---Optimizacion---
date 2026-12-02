@@ -15,4 +15,9 @@ MonoBehaviour:
   Groups:
   - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
     Count: 10
-  SpawnInterval: 1
+  - Enemy: {fileID: 11400000, guid: 412bf0236e69f9146b34764f6ae9df77, type: 2}
+    Count: 4
+  - Enemy: {fileID: 11400000, guid: 67615b13afd11d34b9f8325ff60cf7ba, type: 2}
+    Count: 6
+  SpawnInterval: 1.5
+  BurstSize: 3

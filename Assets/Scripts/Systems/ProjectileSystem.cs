@@ -1,6 +1,6 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-using System;
 
 public class Projectile
 {
@@ -10,24 +10,29 @@ public class Projectile
     public Enemy Target;
     public float Damage;
     public float Speed;
+    public float ExplosionRadius; 
 }
 
 public class ProjectileSystem : IUpdatable
 {
-    private Transform _poolParent;
-    private List<Projectile> _projectiles = new List<Projectile>();
-    private Dictionary<GameObject, Pool> _pools = new Dictionary<GameObject, Pool>();
+    private const float KnockbackPerDamage = 0.5f;
+
+    private Transform poolParent;
+    private List<Enemy> enemies;   
+    private List<Projectile> projectiles = new List<Projectile>();
+    private Dictionary<GameObject, Pool> pools = new Dictionary<GameObject, Pool>();
 
     public bool IsActive { get; set; }
+    public event Action<Vector2, float> Hit;
+    public event Action<Vector2, float> Exploded; 
 
-    public event Action<Vector2> Hit;
-
-    public ProjectileSystem(Transform poolParent)
+    public ProjectileSystem(Transform poolParent, List<Enemy> enemies)
     {
-        _poolParent = poolParent;
+        this.poolParent = poolParent;
+        this.enemies = enemies;
     }
 
-    public void Fire(GameObject prefab, Vector2 from, Enemy target, float damage, float speed)
+    public void Fire(GameObject prefab, Vector2 from, Enemy target, float damage, float speed, float explosionRadius)
     {
         Projectile projectile = new Projectile();
         projectile.Pool = GetPool(prefab);
@@ -41,7 +46,8 @@ public class ProjectileSystem : IUpdatable
         projectile.Target = target;
         projectile.Damage = damage;
         projectile.Speed = speed;
-        _projectiles.Add(projectile);
+        projectile.ExplosionRadius = explosionRadius;  
+        projectiles.Add(projectile);
     }
 
     public void Tick(float deltaTime)
@@ -49,9 +55,9 @@ public class ProjectileSystem : IUpdatable
         if (!IsActive)
             return;
 
-        for (int i = _projectiles.Count - 1; i >= 0; i--)
+        for (int i = projectiles.Count - 1; i >= 0; i--)
         {
-            Projectile projectile = _projectiles[i];
+            Projectile projectile = projectiles[i];
 
             if (!projectile.Target.IsAlive)
             {
@@ -59,39 +65,70 @@ public class ProjectileSystem : IUpdatable
                 continue;
             }
 
-            // NUEVO: la bala apunta hacia el enemigo
-            Facing.Rotate(projectile.View.transform, projectile.Target.Position - projectile.Position);
+            Vector2 direction = projectile.Target.Position - projectile.Position;
+            Facing.Rotate(projectile.View.transform, direction);
 
             projectile.Position = Vector2.MoveTowards(projectile.Position, projectile.Target.Position, projectile.Speed * deltaTime);
             projectile.View.transform.position = projectile.Position;
 
             if (Vector2.Distance(projectile.Position, projectile.Target.Position) < 0.1f)
             {
-                projectile.Target.Health -= projectile.Damage;
-                Hit?.Invoke(projectile.Position);              
+                if (projectile.ExplosionRadius > 0f)
+                {
+                    Explode(projectile);
+                }
+                else
+                {
+                    projectile.Target.Health -= projectile.Damage;
+                    projectile.Target.Push(direction, projectile.Damage * KnockbackPerDamage);
+                    Hit?.Invoke(projectile.Position, projectile.Damage);
+                }
+
                 Remove(i);
             }
         }
     }
 
+    private void Explode(Projectile projectile)
+    {
+        float sqrRadius = projectile.ExplosionRadius * projectile.ExplosionRadius;
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            Enemy enemy = enemies[i];
+            if (!enemy.IsAlive)
+                continue;
+
+            Vector2 fromCenter = enemy.Position - projectile.Position;
+            if (fromCenter.sqrMagnitude > sqrRadius)
+                continue; 
+
+            enemy.Health -= projectile.Damage;
+            enemy.Push(fromCenter, projectile.Damage * KnockbackPerDamage);  
+            Hit?.Invoke(enemy.Position, projectile.Damage);
+        }
+
+        Exploded?.Invoke(projectile.Position, projectile.ExplosionRadius);
+    }
+
     public void RemoveAll()
     {
-        for (int i = _projectiles.Count - 1; i >= 0; i--)
+        for (int i = projectiles.Count - 1; i >= 0; i--)
             Remove(i);
     }
 
     private void Remove(int index)
     {
-        Projectile projectile = _projectiles[index];
+        Projectile projectile = projectiles[index];
         projectile.Pool.Release(projectile.View);
-        _projectiles.RemoveAt(index);
+        projectiles.RemoveAt(index);
     }
 
     private Pool GetPool(GameObject prefab)
     {
-        if (!_pools.ContainsKey(prefab))
-            _pools[prefab] = new Pool(prefab, _poolParent);
+        if (!pools.ContainsKey(prefab))
+            pools[prefab] = new Pool(prefab, poolParent);
 
-        return _pools[prefab];
+        return pools[prefab];
     }
 }

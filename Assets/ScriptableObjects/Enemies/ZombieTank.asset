@@ -10,13 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 941773b3cab76cf49ad542da675027f4, type: 3}
-  m_Name: Drone
+  m_Name: ZombieTank
   m_EditorClassIdentifier: Assembly-CSharp::EnemyConfig
-  Prefab: {fileID: 2394497544045747145, guid: c02c9f06eba2fb640802069019dc6caf, type: 3}
-  MaxHealth: 10
-  Speed: 2
-  Damage: 5
-  AttackCooldown: 1
-  AttackRange: 0.5
+  Prefab: {fileID: 2712957220882944661, guid: c5e0aad97195c454fbaaf56e72ff647f, type: 3}
+  MaxHealth: 45
+  Speed: 1.1
+  Damage: 10
+  AttackCooldown: 1.5
+  AttackRange: 0.6
   PersueRange: 3
   ShardsDropAmount: 5
+  ShakeOnDeath: 0.1

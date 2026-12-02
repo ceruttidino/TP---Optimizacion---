@@ -10,15 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 170a1c23b5cbd28429058ca1798ea568, type: 3}
-  m_Name: AlienFrog
+  m_Name: Granadero
   m_EditorClassIdentifier: Assembly-CSharp::TroopConfig
-  Prefab: {fileID: 7711762923147261294, guid: 41cc87bd97511c94586434e4ddcf3ab5, type: 3}
-  ProjectilePrefab: {fileID: 0}
-  MaxHealth: 60
-  Speed: 1
-  Damage: 6
-  AttackRange: 0.7
-  AttackCooldown: 1
-  ProjectileSpeed: 0
-  BuyCost: 35
-  UpgradeCost: 40
+  Prefab: {fileID: 7711762923147261294, guid: e8b64d99616faa442b8929511274b23b, type: 3}
+  Projectile:
+    Prefab: {fileID: 7048026273314937360, guid: 3f48db073c4812349bb9dc3e2bc9b458, type: 3}
+    Speed: 6
+    ExplosionRadius: 1.5
+  MaxHealth: 18
+  Speed: 1.8
+  Damage: 8
+  AttackRange: 4.5
+  AttackCooldown: 2.5
+  BuyCost: 50
+  UpgradeCost: 50

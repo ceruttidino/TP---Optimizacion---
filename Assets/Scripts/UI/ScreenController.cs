@@ -1,24 +1,30 @@
 using UnityEngine;
-using UnityEngine.Device;
 using UnityEngine.SceneManagement;
 
 public class ScreenController
 {
     private enum Screen { MainMenu, Playing, Paused, Defeat, Victory }
 
-    private UIManager uiManager;
+    private static readonly Color NeutralColor = new Color32(0xED, 0xED, 0xED, 0xFF);
+    private static readonly Color DefeatColor = new Color32(0xE0, 0x48, 0x48, 0xFF);
+    private static readonly Color VictoryColor = new Color32(0xF2, 0xC1, 0x4E, 0xFF);
+
+    private UIManager view;
     private GameFlow gameFlow;
     private CustomUpdateManager updateManager;
     private Screen screen;
 
-    public ScreenController(UIManager uiManager, GameFlow gameFlow, CustomUpdateManager updateManager)
+    public ScreenController(UIManager view, GameFlow gameFlow, CustomUpdateManager updateManager)
     {
-        this.uiManager = uiManager;
+        this.view = view;
         this.gameFlow = gameFlow;
         this.updateManager = updateManager;
 
-        uiManager.PrimaryButton.onClick.AddListener(OnPrimaryClicked);
-        uiManager.SecondaryButton.onClick.AddListener(OnSecondaryClicked);
+        view.MainMenu.PlayButton.onClick.AddListener(StartGame);
+        view.MainMenu.QuitButton.onClick.AddListener(QuitGame);
+
+        view.Popup.PrimaryButton.onClick.AddListener(OnPrimaryClicked);
+        view.Popup.SecondaryButton.onClick.AddListener(OnSecondaryClicked);
 
         ShowMainMenu();
     }
@@ -26,18 +32,23 @@ public class ScreenController
     private void ShowMainMenu()
     {
         screen = Screen.MainMenu;
-        updateManager.Pause(); // el juego no corre mientras estás en el menú
-        uiManager.ShowPanel("OUTPOST", "Jugar", "Salir");
+        updateManager.Pause();
+        view.ShowMainMenu();
     }
 
-    // Lo llama el Bootstrap cuando tocás Escape
+    private void StartGame()
+    {
+        view.HideMainMenu();
+        ResumeGame();
+    }
+
     public void TogglePause()
     {
         if (screen == Screen.Playing)
         {
             screen = Screen.Paused;
             updateManager.Pause();
-            uiManager.ShowPanel("PAUSA", "Reanudar", "Menú");
+            view.ShowPopup("PAUSA", "Tomate un respiro. Los zombies esperan.", NeutralColor, "Reanudar", "Menú principal");
         }
         else if (screen == Screen.Paused)
         {
@@ -50,31 +61,31 @@ public class ScreenController
         if (phase == GamePhase.Defeat)
         {
             screen = Screen.Defeat;
-            uiManager.ShowPanel("DERROTA", "Reintentar", "Menú");
+            string subtitle = "Llegaste a la wave " + (gameFlow.CurrentWave + 1) + ". Conservás tu dinero y tus tropas.";
+            view.ShowPopup("EL REFUGIO CAYÓ", subtitle, DefeatColor, "Reintentar wave", "Menú principal");
         }
         else if (phase == GamePhase.Victory)
         {
             screen = Screen.Victory;
-            uiManager.ShowPanel("¡VICTORIA!", "Menú", "Salir");
+            string subtitle = "Resististe las " + gameFlow.TotalWaves + " waves.";
+            view.ShowPopup("¡SOBREVIVISTE!", subtitle, VictoryColor, "Menú principal", "Salir");
         }
     }
-
     private void OnPrimaryClicked()
     {
         switch (screen)
         {
-            case Screen.MainMenu:   // "Jugar"
-            case Screen.Paused:     // "Reanudar"
+            case Screen.Paused:
                 ResumeGame();
                 break;
 
-            case Screen.Defeat:     // "Reintentar"
+            case Screen.Defeat:
                 screen = Screen.Playing;
-                uiManager.HidePanel();
+                view.HidePopup();
                 gameFlow.Retry();
                 break;
 
-            case Screen.Victory:    // "Menú"
+            case Screen.Victory:
                 ReloadScene();
                 break;
         }
@@ -84,14 +95,13 @@ public class ScreenController
     {
         switch (screen)
         {
-            case Screen.MainMenu:   // "Salir"
-            case Screen.Victory:
-                QuitGame();
-                break;
-
-            case Screen.Paused:     // "Menú"
+            case Screen.Paused:
             case Screen.Defeat:
                 ReloadScene();
+                break;
+
+            case Screen.Victory:
+                QuitGame();
                 break;
         }
     }
@@ -100,10 +110,9 @@ public class ScreenController
     {
         screen = Screen.Playing;
         updateManager.Resume();
-        uiManager.HidePanel();
+        view.HidePopup();
     }
 
-    // Volver al menú = recargar la escena. Todo se crea de cero y arranca en el menú.
     private void ReloadScene()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
@@ -112,7 +121,7 @@ public class ScreenController
     private void QuitGame()
     {
 #if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false; // en el editor, frena el Play
+        UnityEditor.EditorApplication.isPlaying = false;
 #else
         Application.Quit();
 #endif

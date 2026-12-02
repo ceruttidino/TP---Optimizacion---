@@ -10,15 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 170a1c23b5cbd28429058ca1798ea568, type: 3}
-  m_Name: CelestialElf
+  m_Name: Tanque
   m_EditorClassIdentifier: Assembly-CSharp::TroopConfig
-  Prefab: {fileID: 3701022207222033209, guid: 63f725d5fdb70a94296509396c92a444, type: 3}
-  ProjectilePrefab: {fileID: 7048026273314937360, guid: 3f48db073c4812349bb9dc3e2bc9b458, type: 3}
-  MaxHealth: 12
-  Speed: 1.5
-  Damage: 12
-  AttackRange: 6
-  AttackCooldown: 2
-  ProjectileSpeed: 15
-  BuyCost: 30
+  Prefab: {fileID: 7658729531872017674, guid: 98602eb0c4d2a2c48bdd6b40853eb511, type: 3}
+  Projectile:
+    Prefab: {fileID: 0}
+    Speed: 10
+    ExplosionRadius: 0
+  MaxHealth: 80
+  Speed: 1.6
+  Damage: 7
+  AttackRange: 0.8
+  AttackCooldown: 1
+  BuyCost: 35
   UpgradeCost: 40

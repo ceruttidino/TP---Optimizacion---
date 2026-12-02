@@ -8,11 +8,13 @@ public class SpawnGroup
     public int Count = 5;
 }
 
-[CreateAssetMenu(menuName = "ScriptableObjects/Wave")]
+[CreateAssetMenu(menuName = "CrazyOpti/Wave")]
 public class WaveConfig : ScriptableObject
 {
-    public SpawnGroup[] Groups; // salen en orden: primero todo el grupo 1, después el 2...
-    public float SpawnInterval = 1f; // segundos entre cada enemigo
+    public SpawnGroup[] Groups;
+    public float SpawnInterval = 1f;
+    public int BurstSize = 1;
+    public int ClearBonus = 20;     
 
     public int TotalEnemies()
     {
