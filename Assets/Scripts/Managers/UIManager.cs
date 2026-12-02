@@ -8,11 +8,13 @@ public class UIManager : MonoBehaviour
     {
         public TMPro.TMP_Text HudText;
         public UnityEngine.UI.Button StartWaveButton;
+        public UnityEngine.UI.Button RandomPlacementButton;
     }
 
     [Serializable]
     public class TroopBarRefs
     {
+        public RectTransform Root;
         public Transform SlotsContainer;
         public TroopSlotView SlotPrefab;
     }

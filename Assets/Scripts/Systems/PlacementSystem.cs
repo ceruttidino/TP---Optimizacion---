@@ -3,6 +3,9 @@ using UnityEngine.EventSystems;
 
 public class PlacementSystem : IUpdatable
 {
+    private const float MinRandomDistance = 1f;
+    private const float MaxRandomDistance = 5f;
+
     private GameFlow gameFlow;
     private TroopSystem troops;
     private Inventory inventory;
@@ -86,5 +89,41 @@ public class PlacementSystem : IUpdatable
     private bool IsPointerOverUI()
     {
         return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+    }
+
+    public void PlaceAllRandom()
+    {
+        if (gameFlow.Phase != GamePhase.Preparation)
+            return;
+
+        for (int i = 0; i < troopTypes.Length; i++)
+        {
+            TroopConfig troop = troopTypes[i];
+
+            while (inventory.GetCount(troop) > 0)
+            {
+                Vector2 position;
+                if (!TryFindRandomSpot(troop, out position))
+                    break;
+
+                troops.Place(troop, position);
+            }
+        }
+    }
+
+    private bool TryFindRandomSpot(TroopConfig troop, out Vector2 position)
+    {
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            float angle = Random.value * Mathf.PI * 2f;
+            float distance = Random.Range(nexus.Radius + MinRandomDistance, nexus.Radius + MaxRandomDistance);
+            position = nexus.Position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+
+            if (CanPlaceAt(troop, position))
+                return true;
+        }
+
+        position = Vector2.zero;
+        return false;
     }
 }

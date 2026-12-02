@@ -35,7 +35,8 @@ public class Bootstrap : MonoBehaviour
     private SeparationSystem separation;
     private NexusObstacleSystem nexusObstacle;
     private DamageNumberSystem damageNumbers;
-    private BloodSystem blood;                                                   
+    private BloodSystem blood;
+    private TroopBarAnimator troopBarAnimator;                                     
 
     private void Awake()
     {
@@ -75,10 +76,12 @@ public class Bootstrap : MonoBehaviour
         cameraShake = new CameraShake(Camera.main.transform);
         waveButton = new WaveButton(uiManager.Hud.StartWaveButton, gameFlow, updateManager);
         waveAnnouncer = new WaveAnnouncer(uiManager.transform);
+        troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);        
 
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
         gameFlow.PhaseChanged += waveButton.OnPhaseChanged;
+        gameFlow.PhaseChanged += troopBarAnimator.OnPhaseChanged;                 
         nexus.Destroyed += gameFlow.NexusDestroyed;
         waveSystem.Cleared += gameFlow.WaveCleared;
         waveSystem.Cleared += OnWaveCleared;
@@ -101,6 +104,7 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(nexusFeedback);
         updateManager.AddFast(cameraShake);
         updateManager.AddFast(waveAnnouncer);
+        updateManager.AddFast(troopBarAnimator);
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
     }

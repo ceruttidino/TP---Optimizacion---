@@ -36,6 +36,7 @@ public class HUDPresenter : IUpdatable
         this.troopTypes = troopTypes;
 
         CreateSlots();
+        view.Hud.RandomPlacementButton.onClick.AddListener(() => { placement.PlaceAllRandom(); Refresh(); });
         Refresh();
     }
 
@@ -81,6 +82,8 @@ public class HUDPresenter : IUpdatable
             "<space=60px><color=#F2C14E>$" + currencyManager.Money + "</color>" +
             "<space=60px><color=#9AA3AD>ZOMBIES</color> " + enemiesLeft;
 
+        bool anyAvailable = false;
+
         for (int i = 0; i < slots.Length; i++)
         {
             TroopConfig troop = troopTypes[i];
@@ -88,6 +91,9 @@ public class HUDPresenter : IUpdatable
             int level = troopUpgrades.GetLevel(troop);
             bool maxLevel = level >= TroopUpgrades.MaxLevel;
             int count = inventory.GetCount(troop);
+
+            if (count > 0)
+                anyAvailable = true;
 
             slot.SelectedMark.SetActive(preparing && troop == placement.Selected);
 
@@ -103,5 +109,8 @@ public class HUDPresenter : IUpdatable
             slot.BuyButton.interactable = preparing;
             slot.UpgradeButton.interactable = preparing && !maxLevel;
         }
+
+        view.Hud.RandomPlacementButton.gameObject.SetActive(preparing);
+        view.Hud.RandomPlacementButton.interactable = anyAvailable;
     }
 }
