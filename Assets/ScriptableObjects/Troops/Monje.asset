@@ -38,4 +38,5 @@ MonoBehaviour:
     - {fileID: 8284087734974297348, guid: 38aaba693b195407d8ac56f98b202860, type: 3}
     - {fileID: 5304202850863732263, guid: 38aaba693b195407d8ac56f98b202860, type: 3}
     Attack: []
+    Portrait: {fileID: 21300000, guid: f846c6072ceb0445bbcb59c41b57a5cb, type: 3}
     FramesPerSecond: 10

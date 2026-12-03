@@ -15,7 +15,7 @@ MonoBehaviour:
   NexusHealth: 150
   NexusRadius: 1.8
   SpawnMargin: 1.5
-  BottomBarScreenFraction: 0.17
+  BottomBarScreenFraction: 0.22
   StartingTroopAmount: 1
   StartingMoney: 100
   HealthBarPrefab: {fileID: 3931586895466869644, guid: b8e30bf9ae273f0499402fa8bacb3cd1, type: 3}

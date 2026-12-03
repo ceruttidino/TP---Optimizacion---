@@ -7,6 +7,7 @@ public class UnitAnimations
     public Sprite[] Idle;
     public Sprite[] Run;
     public Sprite[] Attack;
+    public Sprite Portrait;
     public float FramesPerSecond = 10f;
 }
 

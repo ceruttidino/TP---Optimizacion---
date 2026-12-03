@@ -2,8 +2,8 @@ using UnityEngine;
 
 public class HUDPresenter : IUpdatable
 {
-    private static readonly Color TextColor = new Color32(0xED, 0xED, 0xED, 0xFF);
-    private static readonly Color MutedColor = new Color32(0x9A, 0xA3, 0xAD, 0xFF);
+    private static readonly Color TextColor = new Color32(0x3B, 0x2A, 0x1A, 0xFF);   
+    private static readonly Color MutedColor = new Color32(0x9C, 0x86, 0x6A, 0xFF); 
 
     private const string HudFormat =                                       
         "<color=#9AA3AD>WAVE</color> {0:0}/{1:0}" +
@@ -67,11 +67,19 @@ public class HUDPresenter : IUpdatable
 
             TroopSlotView slot = Object.Instantiate(view.TroopBar.SlotPrefab, view.TroopBar.SlotsContainer);
 
-            SpriteRenderer troopSprite = troop.Prefab.GetComponentInChildren<SpriteRenderer>();
-            if (troopSprite != null)
+            if (troop.Animations.Portrait != null)
             {
-                slot.Icon.sprite = troopSprite.sprite;
-                slot.Icon.color = troopSprite.color;
+                slot.Icon.sprite = troop.Animations.Portrait;
+                slot.Icon.color = Color.white;
+            }
+            else
+            {
+                SpriteRenderer troopSprite = troop.Prefab.GetComponentInChildren<SpriteRenderer>();
+                if (troopSprite != null)
+                {
+                    slot.Icon.sprite = troopSprite.sprite;
+                    slot.Icon.color = troopSprite.color;
+                }
             }
 
             slot.SelectButton.onClick.AddListener(() => { placement.Select(index); Refresh(); });
