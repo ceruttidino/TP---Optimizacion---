@@ -11,6 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Pawn and Resources/Gold/Gold Resource/Gold Resource
-    Animations/Gold Resource_Highlight.anim
+  assetPath: Assets/ThirdParty/Tiny Swords/Pawn and Resources/Gold/Gold Resource/Gold
+    Resource Animations/Gold Resource_Highlight.anim
   uploadId: 844324

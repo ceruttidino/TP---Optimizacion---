@@ -37,7 +37,9 @@ public class Bootstrap : MonoBehaviour
     private NexusObstacleSystem nexusObstacle;
     private DamageNumberSystem damageNumbers;
     private BloodSystem blood;
-    private TroopBarAnimator troopBarAnimator;                                    
+    private TroopBarAnimator troopBarAnimator;
+    private CastleHealthBar castleHealthBar;
+    private CastleBarAnimator castleBarAnimator;                          
 
     private void Awake()
     {
@@ -75,15 +77,19 @@ public class Bootstrap : MonoBehaviour
         screens = new ScreenController(uiManager, gameFlow, updateManager);
         hudPresenter = new HUDPresenter(uiManager, gameFlow, nexus, currencyManager, enemies, waveSystem,
                                         inventory, troopUpgrades, shopManager, placement, troopTypes);
+        castleHealthBar = new CastleHealthBar(nexus, uiManager.Hud.CastleHealthFill,
+                                              uiManager.Hud.CastleHealthChip, uiManager.Hud.CastleHealthText); 
         cameraShake = new CameraShake(Camera.main.transform);
         waveButton = new WaveButton(uiManager.Hud.StartWaveButton, gameFlow, updateManager);
         waveAnnouncer = new WaveAnnouncer(uiManager.transform);
-        troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);                            
+        troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);
+        castleBarAnimator = new CastleBarAnimator(uiManager.Hud.CastleBarRoot); 
 
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
         gameFlow.PhaseChanged += waveButton.OnPhaseChanged;
-        gameFlow.PhaseChanged += troopBarAnimator.OnPhaseChanged;                 
+        gameFlow.PhaseChanged += troopBarAnimator.OnPhaseChanged;
+        gameFlow.PhaseChanged += castleBarAnimator.OnPhaseChanged;         
         nexus.Destroyed += gameFlow.NexusDestroyed;
         waveSystem.Cleared += gameFlow.WaveCleared;
         waveSystem.Cleared += OnWaveCleared;
@@ -106,7 +112,9 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(nexusFeedback);
         updateManager.AddFast(cameraShake);
         updateManager.AddFast(waveAnnouncer);
-        updateManager.AddFast(troopBarAnimator);                                
+        updateManager.AddFast(troopBarAnimator);
+        updateManager.AddFast(castleHealthBar);
+        updateManager.AddFast(castleBarAnimator);                          
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
     }

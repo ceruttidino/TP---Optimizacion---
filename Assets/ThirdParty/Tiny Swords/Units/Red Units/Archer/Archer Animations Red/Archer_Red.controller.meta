@@ -11,5 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Units/Red Units/Archer/Archer Animations Red/Archer_Red.controller
+  assetPath: Assets/ThirdParty/Tiny Swords/Units/Red Units/Archer/Archer Animations
+    Red/Archer_Red.controller
   uploadId: 844324

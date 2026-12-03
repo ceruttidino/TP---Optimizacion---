@@ -11,5 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Units/Black Units/Warrior/Warrior Black Animations/Warrior_Run_Black.anim
+  assetPath: Assets/ThirdParty/Tiny Swords/Units/Black Units/Warrior/Warrior Black
+    Animations/Warrior_Run_Black.anim
   uploadId: 844324

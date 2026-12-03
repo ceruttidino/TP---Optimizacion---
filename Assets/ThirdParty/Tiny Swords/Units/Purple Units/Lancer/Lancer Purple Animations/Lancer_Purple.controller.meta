@@ -11,5 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Units/Purple Units/Lancer/Lancer Purple Animations/Lancer_Purple.controller
+  assetPath: Assets/ThirdParty/Tiny Swords/Units/Purple Units/Lancer/Lancer Purple
+    Animations/Lancer_Purple.controller
   uploadId: 844324

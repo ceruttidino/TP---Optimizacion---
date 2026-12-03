@@ -5,7 +5,7 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/UI Elements/Bars/BigBar_Base.png
+  assetPath: Assets/ThirdParty/Tiny Swords/UI Elements/Bars/BigBar_Base.png
   uploadId: 844324
 TextureImporter:
   internalIDToNameTable:

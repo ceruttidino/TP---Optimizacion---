@@ -9,6 +9,10 @@ public class UIManager : MonoBehaviour
         public TMPro.TMP_Text HudText;
         public UnityEngine.UI.Button StartWaveButton;
         public UnityEngine.UI.Button RandomPlacementButton;
+        public UnityEngine.UI.Image CastleHealthFill;          
+        public UnityEngine.UI.Image CastleHealthChip;          
+        public TMPro.TMP_Text CastleHealthText;
+        public RectTransform CastleBarRoot;
     }
 
     [Serializable]

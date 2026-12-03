@@ -11,5 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Units/Yellow Units/Warrior/Warrior Yellow Animations/Warrior_Yellow.controller
+  assetPath: Assets/ThirdParty/Tiny Swords/Units/Yellow Units/Warrior/Warrior Yellow
+    Animations/Warrior_Yellow.controller
   uploadId: 844324

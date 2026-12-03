@@ -11,5 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Terrain/Decorations/Rubber Duck/Rubber duck Animation.anim
+  assetPath: Assets/ThirdParty/Tiny Swords/Terrain/Decorations/Rubber Duck/Rubber
+    duck Animation.anim
   uploadId: 844324

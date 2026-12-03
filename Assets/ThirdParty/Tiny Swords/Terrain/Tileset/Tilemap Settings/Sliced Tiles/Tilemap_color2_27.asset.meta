@@ -11,5 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Terrain/Tileset/Tilemap Settings/Sliced Tiles/Tilemap_color2_27.asset
+  assetPath: Assets/ThirdParty/Tiny Swords/Terrain/Tileset/Tilemap Settings/Sliced
+    Tiles/Tilemap_color2_27.asset
   uploadId: 844324

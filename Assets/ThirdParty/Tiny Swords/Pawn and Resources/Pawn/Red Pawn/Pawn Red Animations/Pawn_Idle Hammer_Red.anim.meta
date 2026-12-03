@@ -11,6 +11,6 @@ AssetOrigin:
   productId: 352566
   packageName: Tiny Swords
   packageVersion: 1.0
-  assetPath: Assets/Tiny Swords/Pawn and Resources/Pawn/Red Pawn/Pawn Red Animations/Pawn_Idle
-    Hammer_Red.anim
+  assetPath: Assets/ThirdParty/Tiny Swords/Pawn and Resources/Pawn/Red Pawn/Pawn
+    Red Animations/Pawn_Idle Hammer_Red.anim
   uploadId: 844324

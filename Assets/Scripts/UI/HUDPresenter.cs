@@ -5,11 +5,10 @@ public class HUDPresenter : IUpdatable
     private static readonly Color TextColor = new Color32(0xED, 0xED, 0xED, 0xFF);
     private static readonly Color MutedColor = new Color32(0x9A, 0xA3, 0xAD, 0xFF);
 
-    private const string HudFormat =
+    private const string HudFormat =                                       
         "<color=#9AA3AD>WAVE</color> {0:0}/{1:0}" +
-        "<space=60px><color=#9AA3AD>CASTILLO</color> {2:0}/{3:0}" +
-        "<space=60px><color=#F2C14E>{4:0} ORO</color>" +
-        "<space=60px><color=#9AA3AD>INVASORES</color> {5:0}";
+        "<space=60px><color=#F2C14E>{2:0} ORO</color>" +
+        "<space=60px><color=#9AA3AD>INVASORES</color> {3:0}";
     private const string CountFormat = "x{0:0}";
     private const string BuyFormat = "COMPRAR\n{0:0} ORO";
     private const string UpgradeFormat = "MEJORAR\n{0:0} ORO";
@@ -17,7 +16,6 @@ public class HUDPresenter : IUpdatable
 
     private UIManager view;
     private GameFlow gameFlow;
-    private Nexus nexus;
     private CurrencyManager currencyManager;
     private IEnemySpawner enemies;
     private WaveSystem waveSystem;
@@ -29,8 +27,6 @@ public class HUDPresenter : IUpdatable
     private TroopSlotView[] slots;
     private int lastWave = -1;
     private int lastTotalWaves = -1;
-    private int lastHealth = -1;
-    private int lastMaxHealth = -1;
     private int lastMoney = -1;
     private int lastEnemiesLeft = -1;
     private int[] lastLevels;
@@ -43,7 +39,6 @@ public class HUDPresenter : IUpdatable
     {
         this.view = view;
         this.gameFlow = gameFlow;
-        this.nexus = nexus;
         this.currencyManager = currencyManager;
         this.enemies = enemies;
         this.waveSystem = waveSystem;
@@ -103,22 +98,17 @@ public class HUDPresenter : IUpdatable
 
         int wave = gameFlow.CurrentWave + 1;
         int totalWaves = gameFlow.TotalWaves;
-        int health = Mathf.CeilToInt(nexus.Health);
-        int maxHealth = Mathf.CeilToInt(nexus.MaxHealth);
         int money = currencyManager.Money;
         int enemiesLeft = enemies.AliveCount + waveSystem.RemainingToSpawn;
 
-        if (wave != lastWave || totalWaves != lastTotalWaves || health != lastHealth ||
-            maxHealth != lastMaxHealth || money != lastMoney || enemiesLeft != lastEnemiesLeft)
+        if (wave != lastWave || totalWaves != lastTotalWaves || money != lastMoney || enemiesLeft != lastEnemiesLeft)
         {
             lastWave = wave;
             lastTotalWaves = totalWaves;
-            lastHealth = health;
-            lastMaxHealth = maxHealth;
             lastMoney = money;
             lastEnemiesLeft = enemiesLeft;
 
-            view.Hud.HudText.SetText(HudFormat, wave, totalWaves, health, maxHealth, money, enemiesLeft);
+            view.Hud.HudText.SetText(HudFormat, wave, totalWaves, money, enemiesLeft);
         }
 
         bool anyAvailable = false;
