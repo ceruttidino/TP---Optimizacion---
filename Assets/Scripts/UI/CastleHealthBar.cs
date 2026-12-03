@@ -18,6 +18,12 @@ public class CastleHealthBar : IUpdatable
         this.fill = fill;
         this.chip = chip;
         this.text = text;
+
+        float ratio = nexus.MaxHealth <= 0f ? 0f : Mathf.Clamp01(nexus.Health / nexus.MaxHealth);
+        fill.fillAmount = ratio;
+        chip.fillAmount = ratio;
+        lastHealth = Mathf.CeilToInt(nexus.Health);
+        text.SetText("{0:0} / {1:0}", lastHealth, Mathf.CeilToInt(nexus.MaxHealth));
     }
 
     public void Tick(float deltaTime)

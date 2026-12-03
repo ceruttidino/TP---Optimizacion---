@@ -33,7 +33,7 @@ public class HUDPresenter : IUpdatable
     private int[] lastCounts;
     private string[] nameFormats;       
 
-    public HUDPresenter(UIManager view, GameFlow gameFlow, Nexus nexus, CurrencyManager currencyManager,
+    public HUDPresenter(UIManager view, GameFlow gameFlow, CurrencyManager currencyManager,
                         IEnemySpawner enemies, WaveSystem waveSystem, Inventory inventory, TroopUpgrades troopUpgrades,
                         ShopManager shopManager, PlacementSystem placement, TroopConfig[] troopTypes)
     {

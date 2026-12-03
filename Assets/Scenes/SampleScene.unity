@@ -1901,7 +1901,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Start Wave
+  m_text: Empezar wave
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 60825068e58e12149a1764c421674352, type: 2}
   m_sharedMaterial: {fileID: -2240750031655865561, guid: 60825068e58e12149a1764c421674352, type: 2}
@@ -4662,7 +4662,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: New Text
+  m_text: 150 / 150
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 60825068e58e12149a1764c421674352, type: 2}
   m_sharedMaterial: {fileID: -2240750031655865561, guid: 60825068e58e12149a1764c421674352, type: 2}
@@ -5470,7 +5470,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: New Text
+  m_text: PAUSA
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 60825068e58e12149a1764c421674352, type: 2}
   m_sharedMaterial: {fileID: -2240750031655865561, guid: 60825068e58e12149a1764c421674352, type: 2}
@@ -5792,7 +5792,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: Menú principal
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 60825068e58e12149a1764c421674352, type: 2}
   m_sharedMaterial: {fileID: -2240750031655865561, guid: 60825068e58e12149a1764c421674352, type: 2}
@@ -6271,7 +6271,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: New Text
+  m_text: WAVE 1/10
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 60825068e58e12149a1764c421674352, type: 2}
   m_sharedMaterial: {fileID: -2240750031655865561, guid: 60825068e58e12149a1764c421674352, type: 2}
@@ -9436,7 +9436,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: Reanudar
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 60825068e58e12149a1764c421674352, type: 2}
   m_sharedMaterial: {fileID: -2240750031655865561, guid: 60825068e58e12149a1764c421674352, type: 2}
@@ -9525,7 +9525,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1781345120
 RectTransform:
   m_ObjectHideFlags: 0

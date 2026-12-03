@@ -48,7 +48,7 @@ public class ScreenController
         {
             screen = Screen.Paused;
             updateManager.Pause();
-            view.ShowPopup("PAUSA", "Tomate un respiro. Los zombies esperan.", NeutralColor, "Reanudar", "Menú principal");
+            view.ShowPopup("PAUSA", "El asedio está en pausa.", NeutralColor, "Reanudar", "Menú principal");
         }
         else if (screen == Screen.Paused)
         {
@@ -61,12 +61,14 @@ public class ScreenController
         if (phase == GamePhase.Defeat)
         {
             screen = Screen.Defeat;
+            updateManager.Pause();
             string subtitle = "Llegaste a la wave " + (gameFlow.CurrentWave + 1) + ". Conservás tu dinero y tus tropas.";
             view.ShowPopup("EL CASTILLO CAYÓ", subtitle, DefeatColor, "Reintentar wave", "Menú principal");
         }
         else if (phase == GamePhase.Victory)
         {
             screen = Screen.Victory;
+            updateManager.Pause();
             string subtitle = "Resististe las " + gameFlow.TotalWaves + " waves.";
             view.ShowPopup("¡VICTORIA!", subtitle, VictoryColor, "Menú principal", "Salir");
         }
@@ -82,6 +84,7 @@ public class ScreenController
             case Screen.Defeat:
                 screen = Screen.Playing;
                 view.HidePopup();
+                updateManager.Resume();
                 gameFlow.Retry();
                 break;
 

@@ -45,6 +45,8 @@ public class UIManager : MonoBehaviour
     public MainMenuRefs MainMenu;
     public PopupRefs Popup;
 
+    private TMPro.TMP_Text subtitleLabel;
+
     public void ShowMainMenu()
     {
         MainMenu.Root.SetActive(true);
@@ -61,8 +63,47 @@ public class UIManager : MonoBehaviour
         Popup.Root.SetActive(true);
         Popup.Title.text = title;
         Popup.Title.color = titleColor;
+        EnsureSubtitle().text = subtitle;
         SetButtonLabel(Popup.PrimaryButton, primaryLabel);
         SetButtonLabel(Popup.SecondaryButton, secondaryLabel);
+    }
+
+    private TMPro.TMP_Text EnsureSubtitle()
+    {
+        if (subtitleLabel != null)
+            return subtitleLabel;
+
+        Transform card = Popup.Title.transform.parent;
+        Transform existing = card.Find("Subtitle");
+        if (existing != null && existing.TryGetComponent(out TMPro.TMP_Text found))
+        {
+            subtitleLabel = found;
+            return subtitleLabel;
+        }
+
+        GameObject obj = new GameObject("Subtitle", typeof(RectTransform));
+        obj.layer = Popup.Title.gameObject.layer;
+
+        RectTransform rect = obj.GetComponent<RectTransform>();
+        rect.SetParent(card, false);
+        rect.SetSiblingIndex(Popup.Title.transform.GetSiblingIndex() + 1);
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -145f);
+        rect.sizeDelta = new Vector2(480f, 110f);
+
+        TMPro.TextMeshProUGUI label = obj.AddComponent<TMPro.TextMeshProUGUI>();
+        label.font = Popup.Title.font;
+        label.fontSharedMaterial = Popup.Title.fontSharedMaterial;
+        label.fontSize = 22f;
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.color = new Color(0.96f, 0.9f, 0.78f, 1f);
+        label.raycastTarget = false;
+        label.textWrappingMode = TMPro.TextWrappingModes.Normal;
+
+        subtitleLabel = label;
+        return subtitleLabel;
     }
 
     public void HidePopup()

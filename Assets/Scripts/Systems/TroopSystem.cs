@@ -27,6 +27,7 @@ public class TroopSystem : IUpdatable
     private Transform poolParent;
     private List<Troop> troops = new List<Troop>();
     private Dictionary<TroopConfig, Pool> pools = new Dictionary<TroopConfig, Pool>();
+    private Stack<Troop> freeTroops = new Stack<Troop>();
 
     public bool IsActive { get; set; }
 
@@ -47,7 +48,7 @@ public class TroopSystem : IUpdatable
         if (!inventory.TryTake(config))
             return false;
 
-        Troop troop = new Troop();      
+        Troop troop = GetTroop();
         troop.Config = config;
         troop.Position = position;
         troop.View = GetPool(config).Get(position);
@@ -160,6 +161,7 @@ public class TroopSystem : IUpdatable
         GetPool(troop.Config).Release(troop.View);
         inventory.Add(troop.Config, 1);
         troops.RemoveAt(index);
+        ReleaseTroop(troop);
     }
 
     public void ReturnAllToInventory()
@@ -171,8 +173,25 @@ public class TroopSystem : IUpdatable
             troop.Feedback.Detach(bars);
             GetPool(troop.Config).Release(troop.View);
             inventory.Add(troop.Config, 1);
+            ReleaseTroop(troop);
         }
         troops.Clear();
+    }
+
+    private Troop GetTroop()
+    {
+        if (Pool.PoolingEnabled && freeTroops.Count > 0)
+            return freeTroops.Pop();
+
+        return new Troop();
+    }
+
+    private void ReleaseTroop(Troop troop)
+    {
+        troop.Target = null;
+        troop.View = null;
+        if (Pool.PoolingEnabled)
+            freeTroops.Push(troop);
     }
 
     private Pool GetPool(TroopConfig config)

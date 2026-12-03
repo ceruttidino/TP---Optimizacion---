@@ -16,7 +16,7 @@ public class CameraShake : IUpdatable
 
     public void Shake(float strength, float duration)
     {
-        if (timer > 0f && strength < strength)
+        if (timer > 0f && strength < this.strength)
             return;
 
         this.strength = strength;

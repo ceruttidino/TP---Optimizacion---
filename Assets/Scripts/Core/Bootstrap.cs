@@ -1,7 +1,13 @@
-using UnityEngine;                                 
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.LowLevel;
+using UnityEngine.PlayerLoop;
 
 public class Bootstrap : MonoBehaviour
 {
+    private static Bootstrap current;
+
+    private struct GameTick { }
     [SerializeField] private GameSettings gameSettings;
     [SerializeField] private WaveConfig[] waves;
     [SerializeField] private Transform nexusView;
@@ -45,6 +51,8 @@ public class Bootstrap : MonoBehaviour
 
     private void Awake()
     {
+        current = this;
+        AudioListener.pause = false;
         Pool.PoolingEnabled = debugSettings.UsePooling;               
         updateManager = new CustomUpdateManager(0.2f);
         playArea = new PlayArea(Camera.main, gameSettings.BottomBarScreenFraction);                 
@@ -77,7 +85,7 @@ public class Bootstrap : MonoBehaviour
         blood = new BloodSystem(gameSettings.RangeCircleSprite, poolParent); 
 
         screens = new ScreenController(uiManager, gameFlow, updateManager);
-        hudPresenter = new HUDPresenter(uiManager, gameFlow, nexus, currencyManager, enemies, waveSystem,
+        hudPresenter = new HUDPresenter(uiManager, gameFlow, currencyManager, enemies, waveSystem,
                                         inventory, troopUpgrades, shopManager, placement, troopTypes);
         castleHealthBar = new CastleHealthBar(nexus, uiManager.Hud.CastleHealthFill,
                                               uiManager.Hud.CastleHealthChip, uiManager.Hud.CastleHealthText); 
@@ -126,12 +134,93 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(sound);                                     
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
+        InstallGameTick();
     }
 
-    private void Update()
+    private void OnDestroy()
     {
-        ReadInput();
-        updateManager.Tick(Time.deltaTime);
+        if (current != this)
+            return;
+
+        current = null;
+        RemoveGameTick();
+    }
+
+    // Único punto de entrada al Game Loop. No hay Update() en scripts propios.
+    private static void OnGameTick()
+    {
+        if (current == null)
+            return;
+
+        current.ReadInput();
+        current.updateManager.Tick(Time.deltaTime);
+    }
+
+    private static void InstallGameTick()
+    {
+        PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+        if (!TryGetUpdateIndex(loop, out int index))
+        {
+            Debug.LogError("Bootstrap: no se encontró Update en el PlayerLoop. El juego no va a avanzar.");
+            return;
+        }
+
+        PlayerLoopSystem update = loop.subSystemList[index];
+        List<PlayerLoopSystem> systems = new List<PlayerLoopSystem>();
+        if (update.subSystemList != null)
+        {
+            for (int i = 0; i < update.subSystemList.Length; i++)
+            {
+                if (update.subSystemList[i].type != typeof(GameTick))
+                    systems.Add(update.subSystemList[i]);
+            }
+        }
+
+        PlayerLoopSystem tick = new PlayerLoopSystem();
+        tick.type = typeof(GameTick);
+        tick.updateDelegate = OnGameTick;
+        systems.Add(tick);
+
+        update.subSystemList = systems.ToArray();
+        loop.subSystemList[index] = update;
+        PlayerLoop.SetPlayerLoop(loop);
+    }
+
+    private static void RemoveGameTick()
+    {
+        PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+        if (!TryGetUpdateIndex(loop, out int index) || loop.subSystemList[index].subSystemList == null)
+            return;
+
+        PlayerLoopSystem update = loop.subSystemList[index];
+        List<PlayerLoopSystem> systems = new List<PlayerLoopSystem>();
+        for (int i = 0; i < update.subSystemList.Length; i++)
+        {
+            if (update.subSystemList[i].type != typeof(GameTick))
+                systems.Add(update.subSystemList[i]);
+        }
+
+        update.subSystemList = systems.ToArray();
+        loop.subSystemList[index] = update;
+        PlayerLoop.SetPlayerLoop(loop);
+    }
+
+    private static bool TryGetUpdateIndex(PlayerLoopSystem loop, out int index)
+    {
+        index = -1;
+        if (loop.subSystemList == null)
+            return false;
+
+        for (int i = 0; i < loop.subSystemList.Length; i++)
+        {
+            if (loop.subSystemList[i].type != typeof(Update))
+                continue;
+
+            index = i;
+            return true;
+        }
+
+        return false;
     }
 
     private void ReadInput()

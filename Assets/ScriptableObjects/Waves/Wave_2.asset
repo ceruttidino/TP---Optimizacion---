@@ -21,3 +21,4 @@ MonoBehaviour:
     Count: 6
   SpawnInterval: 1.5
   BurstSize: 3
+  ClearBonus: 20
