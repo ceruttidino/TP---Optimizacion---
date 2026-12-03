@@ -8,7 +8,8 @@ public class Bootstrap : MonoBehaviour
     [SerializeField] private Transform poolParent;
     [SerializeField] private TroopConfig[] troopTypes;
     [SerializeField] private UIManager uiManager;
-    [SerializeField] private DebugSettings debugSettings;                      
+    [SerializeField] private DebugSettings debugSettings;
+    [SerializeField] private SoundSettings soundSettings;                  
 
     private CustomUpdateManager updateManager;
     private PlayArea playArea;                     
@@ -39,7 +40,8 @@ public class Bootstrap : MonoBehaviour
     private BloodSystem blood;
     private TroopBarAnimator troopBarAnimator;
     private CastleHealthBar castleHealthBar;
-    private CastleBarAnimator castleBarAnimator;                          
+    private CastleBarAnimator castleBarAnimator;
+    private SoundSystem sound;                                             
 
     private void Awake()
     {
@@ -83,13 +85,19 @@ public class Bootstrap : MonoBehaviour
         waveButton = new WaveButton(uiManager.Hud.StartWaveButton, gameFlow, updateManager);
         waveAnnouncer = new WaveAnnouncer(uiManager.transform);
         troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);
-        castleBarAnimator = new CastleBarAnimator(uiManager.Hud.CastleBarRoot); 
+        castleBarAnimator = new CastleBarAnimator(uiManager.Hud.CastleBarRoot);
+        sound = new SoundSystem(soundSettings, transform);                 
 
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
         gameFlow.PhaseChanged += waveButton.OnPhaseChanged;
         gameFlow.PhaseChanged += troopBarAnimator.OnPhaseChanged;
-        gameFlow.PhaseChanged += castleBarAnimator.OnPhaseChanged;         
+        gameFlow.PhaseChanged += castleBarAnimator.OnPhaseChanged;
+        gameFlow.PhaseChanged += sound.OnPhaseChanged;                     
+        updateManager.PausedChanged += sound.OnPausedChanged;              
+        projectiles.Fired += OnProjectileFired;                            
+        projectiles.Hit += OnProjectileHitSound;                           
+        troops.MeleeHit += OnMeleeHitSound;                               
         nexus.Destroyed += gameFlow.NexusDestroyed;
         waveSystem.Cleared += gameFlow.WaveCleared;
         waveSystem.Cleared += OnWaveCleared;
@@ -114,7 +122,8 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(waveAnnouncer);
         updateManager.AddFast(troopBarAnimator);
         updateManager.AddFast(castleHealthBar);
-        updateManager.AddFast(castleBarAnimator);                          
+        updateManager.AddFast(castleBarAnimator);
+        updateManager.AddFast(sound);                                     
         updateManager.AddSlow(targeting);
         updateManager.AddSlow(hudPresenter);
     }
@@ -222,6 +231,22 @@ public class Bootstrap : MonoBehaviour
         vfx.Play(gameSettings.HitVfx, position);
         damageNumbers.Show(position, damage);
     }
+    
+    private void OnProjectileFired(bool explosive)
+    {
+        if (!explosive)
+            sound.PlayBow();                    
+    }
+
+    private void OnProjectileHitSound(Vector2 position, float damage)
+    {
+        sound.PlayArrowHit();
+    }
+
+    private void OnMeleeHitSound(Vector2 position, float damage)
+    {
+        sound.PlaySwordHit();
+    }
 
     private void OnExplosion(Vector2 position, float radius)
     {
@@ -232,6 +257,7 @@ public class Bootstrap : MonoBehaviour
     private void OnNexusDamaged()
     {
         cameraShake.Shake(0.08f, 0.1f);
+        sound.PlayCastleHit();                                             
     }
 
     private void OnNexusDestroyed()

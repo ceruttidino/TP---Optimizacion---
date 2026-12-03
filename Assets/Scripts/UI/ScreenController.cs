@@ -5,9 +5,9 @@ public class ScreenController
 {
     private enum Screen { MainMenu, Playing, Paused, Defeat, Victory }
 
-    private static readonly Color NeutralColor = new Color32(0xED, 0xED, 0xED, 0xFF);
-    private static readonly Color DefeatColor = new Color32(0xE0, 0x48, 0x48, 0xFF);
-    private static readonly Color VictoryColor = new Color32(0xF2, 0xC1, 0x4E, 0xFF);
+    private static readonly Color NeutralColor = new Color32(0x3B, 0x2A, 0x1A, 0xFF);
+    private static readonly Color DefeatColor = new Color32(0xB0, 0x30, 0x30, 0xFF);
+    private static readonly Color VictoryColor = new Color32(0x2E, 0x7D, 0x32, 0xFF);
 
     private UIManager view;
     private GameFlow gameFlow;

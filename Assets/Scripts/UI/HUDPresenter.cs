@@ -3,12 +3,12 @@ using UnityEngine;
 public class HUDPresenter : IUpdatable
 {
     private static readonly Color TextColor = new Color32(0x3B, 0x2A, 0x1A, 0xFF);   
-    private static readonly Color MutedColor = new Color32(0x9C, 0x86, 0x6A, 0xFF); 
+    private static readonly Color MutedColor = new Color32(0x9C, 0x86, 0x6A, 0xFF);
 
     private const string HudFormat =                                       
-        "<color=#9AA3AD>WAVE</color> {0:0}/{1:0}" +
-        "<space=60px><color=#F2C14E>{2:0} ORO</color>" +
-        "<space=60px><color=#9AA3AD>INVASORES</color> {3:0}";
+        "<color=#F5E6C8>WAVE</color> {0:0}/{1:0}" +
+        "<space=60px><color=#FFD24A>{2:0} ORO</color>" +
+        "<space=60px><color=#F5E6C8>INVASORES</color> {3:0}";
     private const string CountFormat = "x{0:0}";
     private const string BuyFormat = "COMPRAR\n{0:0} ORO";
     private const string UpgradeFormat = "MEJORAR\n{0:0} ORO";

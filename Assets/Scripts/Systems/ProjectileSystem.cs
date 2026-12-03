@@ -26,6 +26,7 @@ public class ProjectileSystem : IUpdatable
     public bool IsActive { get; set; }
     public event Action<Vector2, float> Hit;
     public event Action<Vector2, float> Exploded;
+    public event Action<bool> Fired;                                       
 
     public ProjectileSystem(Transform poolParent, List<Enemy> enemies)
     {
@@ -49,6 +50,7 @@ public class ProjectileSystem : IUpdatable
         projectile.Speed = speed;
         projectile.ExplosionRadius = explosionRadius;
         projectiles.Add(projectile);
+        Fired?.Invoke(explosionRadius > 0f);                              
     }
 
     public void Tick(float deltaTime)
