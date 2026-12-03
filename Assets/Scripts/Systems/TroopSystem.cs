@@ -13,18 +13,22 @@ public class Troop
     public float Radius;
     public Enemy Target;
     public UnitFeedback Feedback = new UnitFeedback();
-    public SpriteAnimator Anim = new SpriteAnimator();     
+    public SpriteAnimator Anim = new SpriteAnimator();
+    public float StepDust;
 
     public bool IsAlive { get { return Health > 0f; } }
 }
 
 public class TroopSystem : IUpdatable
 {
+    private const float DustSpacing = 0.75f;
+
     private Inventory inventory;
     private TroopUpgrades upgrades;
     private ProjectileSystem projectiles;
     private HealthBars bars;
     private Transform poolParent;
+    private IGroundDust dust;
     private List<Troop> troops = new List<Troop>();
     private Dictionary<TroopConfig, Pool> pools = new Dictionary<TroopConfig, Pool>();
     private Stack<Troop> freeTroops = new Stack<Troop>();
@@ -34,13 +38,14 @@ public class TroopSystem : IUpdatable
     public event Action<Vector2, float> MeleeHit;
     public List<Troop> Troops { get { return troops; } }
 
-    public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, HealthBars bars, Transform poolParent)
+    public TroopSystem(Inventory inventory, TroopUpgrades upgrades, ProjectileSystem projectiles, HealthBars bars, Transform poolParent, IGroundDust dust)
     {
         this.inventory = inventory;
         this.upgrades = upgrades;
         this.projectiles = projectiles;
         this.bars = bars;
         this.poolParent = poolParent;
+        this.dust = dust;
     }
 
     public bool Place(TroopConfig config, Vector2 position)
@@ -55,6 +60,7 @@ public class TroopSystem : IUpdatable
         troop.Feedback.Attach(troop.View, bars);
         ApplyStats(troop);
         troop.Radius = config.Prefab.transform.localScale.x * 0.5f;
+        troop.StepDust = 0f;
 
         troop.Anim.Attach(troop.View);
         troop.Anim.Play(config.Animations.Idle, config.Animations.FramesPerSecond);
@@ -114,8 +120,10 @@ public class TroopSystem : IUpdatable
 
         if (Vector2.Distance(troop.Position, troop.Target.Position) > troop.Config.AttackRange)
         {
-            troop.Position = Vector2.MoveTowards(troop.Position, troop.Target.Position, troop.Config.Speed * deltaTime);
+            Vector2 before = troop.Position;
+            troop.Position = Vector2.MoveTowards(before, troop.Target.Position, troop.Config.Speed * deltaTime);
             troop.View.transform.position = troop.Position;
+            LeaveDust(troop, Vector2.Distance(before, troop.Position));
             troop.Anim.Play(anims.Run, anims.FramesPerSecond);
             return;
         }
@@ -130,6 +138,19 @@ public class TroopSystem : IUpdatable
         troop.AttackTimer = troop.Config.AttackCooldown;
         Attack(troop);
         troop.Anim.PlayOnce(anims.Attack, anims.FramesPerSecond);
+    }
+
+    private void LeaveDust(Troop troop, float moved)
+    {
+        if (dust == null || moved <= 0f)
+            return;
+
+        troop.StepDust += moved;
+        if (troop.StepDust < DustSpacing)
+            return;
+
+        troop.StepDust = 0f;
+        dust.Puff(troop.Position);
     }
 
     private void PlayIdle(Troop troop)

@@ -15,6 +15,7 @@ public class Enemy
     public UnitFeedback Feedback = new UnitFeedback();
     public SpriteAnimator Anim = new SpriteAnimator();      
     public float RecycleTime;
+    public float StepDust;
 
     public bool IsAlive { get { return Health > 0f; } }
 
@@ -27,6 +28,7 @@ public class Enemy
         Radius = config.Prefab.transform.localScale.x * 0.5f;
         KnockbackVelocity = Vector2.zero;
         Target = null;
+        StepDust = 0f;
     }
 
     public void Push(Vector2 direction, float force)
@@ -50,9 +52,12 @@ public class EnemySystem : IUpdatable, IEnemySpawner
     private const float KnockbackDamping = 10f;
     private const float RecycleDelay = 0.5f;
 
+    private const float DustSpacing = 0.75f;
+
     private Nexus nexus;
     private HealthBars bars;
     private Transform poolParent;
+    private IGroundDust dust;
     private List<Enemy> enemies = new List<Enemy>();
     private Dictionary<EnemyConfig, Pool> pools = new Dictionary<EnemyConfig, Pool>();
 
@@ -66,11 +71,12 @@ public class EnemySystem : IUpdatable, IEnemySpawner
 
     public event Action<Enemy> EnemyKilled;
 
-    public EnemySystem(Nexus nexus, HealthBars bars, Transform poolParent)
+    public EnemySystem(Nexus nexus, HealthBars bars, Transform poolParent, IGroundDust dust)
     {
         this.nexus = nexus;
         this.bars = bars;
         this.poolParent = poolParent;
+        this.dust = dust;
     }
 
     public void Spawn(EnemyConfig config, Vector2 position)
@@ -150,9 +156,24 @@ public class EnemySystem : IUpdatable, IEnemySpawner
         if (Vector2.Distance(enemy.Position, target) <= range)
             return true;
 
-        enemy.Position = Vector2.MoveTowards(enemy.Position, target, enemy.Config.Speed * deltaTime);
+        Vector2 before = enemy.Position;
+        enemy.Position = Vector2.MoveTowards(before, target, enemy.Config.Speed * deltaTime);
         enemy.View.transform.position = enemy.Position;
+        LeaveDust(enemy, Vector2.Distance(before, enemy.Position));
         return false;
+    }
+
+    private void LeaveDust(Enemy enemy, float moved)
+    {
+        if (dust == null || moved <= 0f)
+            return;
+
+        enemy.StepDust += moved;
+        if (enemy.StepDust < DustSpacing)
+            return;
+
+        enemy.StepDust = 0f;
+        dust.Puff(enemy.Position);
     }
 
     private bool ReadyToAttack(Enemy enemy, float deltaTime)

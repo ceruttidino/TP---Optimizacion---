@@ -15,7 +15,9 @@ public class Bootstrap : MonoBehaviour
     [SerializeField] private TroopConfig[] troopTypes;
     [SerializeField] private UIManager uiManager;
     [SerializeField] private DebugSettings debugSettings;
-    [SerializeField] private SoundSettings soundSettings;                  
+    [SerializeField] private SoundSettings soundSettings;
+    [SerializeField] private VisualSettings visualSettings;
+    [SerializeField] private Transform campfires;                  
 
     private CustomUpdateManager updateManager;
     private PlayArea playArea;                     
@@ -47,7 +49,9 @@ public class Bootstrap : MonoBehaviour
     private TroopBarAnimator troopBarAnimator;
     private CastleHealthBar castleHealthBar;
     private CastleBarAnimator castleBarAnimator;
-    private SoundSystem sound;                                             
+    private SoundSystem sound;
+    private SpriteFxSystem spriteFx;
+    private AmbienceSystem ambience;                                             
 
     private void Awake()
     {
@@ -62,7 +66,8 @@ public class Bootstrap : MonoBehaviour
         nexus = new Nexus(nexusView.position, gameSettings.NexusRadius, gameSettings.NexusHealth);  
         healthBars = new HealthBars(gameSettings.HealthBarPrefab, poolParent);
         nexusFeedback = new NexusView(nexus, nexusView.gameObject, healthBars);
-        enemies = new EnemySystem(nexus, healthBars, poolParent);
+        spriteFx = new SpriteFxSystem(visualSettings, poolParent, campfires, Camera.main);
+        enemies = new EnemySystem(nexus, healthBars, poolParent, spriteFx);
         separation = new SeparationSystem(enemies.Enemies, playArea.Visible, gameSettings.SpawnMargin + 1f);
         waveSystem = new WaveSystem(waves, enemies, playArea, gameSettings.SpawnMargin);           
 
@@ -75,7 +80,7 @@ public class Bootstrap : MonoBehaviour
         shopManager = new ShopManager(currencyManager, inventory, troopUpgrades);
 
         projectiles = new ProjectileSystem(poolParent, enemies.Enemies);
-        troops = new TroopSystem(inventory, troopUpgrades, projectiles, healthBars, poolParent);
+        troops = new TroopSystem(inventory, troopUpgrades, projectiles, healthBars, poolParent, spriteFx);
         nexusObstacle = new NexusObstacleSystem(nexus, enemies.Enemies, troops.Troops);
         targeting = new TargetingSystem(troops.Troops, enemies.Enemies, Camera.main);
         preview = new PlacementPreview(gameSettings.RangeCircleSprite);
@@ -94,7 +99,8 @@ public class Bootstrap : MonoBehaviour
         waveAnnouncer = new WaveAnnouncer(uiManager.transform);
         troopBarAnimator = new TroopBarAnimator(uiManager.TroopBar.Root);
         castleBarAnimator = new CastleBarAnimator(uiManager.Hud.CastleBarRoot);
-        sound = new SoundSystem(soundSettings, transform);                 
+        sound = new SoundSystem(soundSettings, transform);
+        ambience = new AmbienceSystem(campfires, nexusView, uiManager.transform);                 
 
         gameFlow.PhaseChanged += OnPhaseChanged;
         gameFlow.PhaseChanged += screens.OnPhaseChanged;
@@ -124,6 +130,8 @@ public class Bootstrap : MonoBehaviour
         updateManager.AddFast(nexusObstacle);
         updateManager.AddFast(projectiles);
         updateManager.AddFast(vfx);
+        updateManager.AddFast(spriteFx);
+        updateManager.AddFast(ambience);
         updateManager.AddFast(damageNumbers);
         updateManager.AddFast(nexusFeedback);
         updateManager.AddFast(cameraShake);
@@ -268,6 +276,7 @@ public class Bootstrap : MonoBehaviour
             troops.PrepareForCombat();
             waveSystem.StartWave(gameFlow.CurrentWave);
             waveAnnouncer.Show(GetWaveTitle());
+            spriteFx.Ring(nexus.Position);
         }
         else
         {
@@ -280,6 +289,7 @@ public class Bootstrap : MonoBehaviour
             projectiles.RemoveAll();
             troops.ReturnAllToInventory();
             blood.Clear();
+            spriteFx.Clear();
             nexus.Repair();
         }
     }
@@ -306,6 +316,8 @@ public class Bootstrap : MonoBehaviour
     {
         currencyManager.Add(enemy.Config.ShardsDropAmount);
         vfx.Play(gameSettings.DeathVfx, enemy.Position);
+        if (enemy.Config.ShakeOnDeath > 0f)
+            spriteFx.Blast(enemy.Position);
         blood.Splat(enemy.Position, enemy.Radius * 2.5f);                    
 
         if (enemy.Config.ShakeOnDeath > 0f)
@@ -318,6 +330,7 @@ public class Bootstrap : MonoBehaviour
     private void OnHit(Vector2 position, float damage)
     {
         vfx.Play(gameSettings.HitVfx, position);
+        spriteFx.Spark(position);
         damageNumbers.Show(position, damage);
     }
     
@@ -340,12 +353,14 @@ public class Bootstrap : MonoBehaviour
     private void OnExplosion(Vector2 position, float radius)
     {
         vfx.Play(gameSettings.DeathVfx, position);
+        spriteFx.Blast(position);
         cameraShake.Shake(0.12f, 0.15f);
     }
 
     private void OnNexusDamaged()
     {
         cameraShake.Shake(0.08f, 0.1f);
+        ambience.Hit();
         sound.PlayCastleHit();                                             
     }
 

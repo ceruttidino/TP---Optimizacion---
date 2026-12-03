@@ -5038,6 +5038,8 @@ MonoBehaviour:
   uiManager: {fileID: 350719136}
   debugSettings: {fileID: 11400000, guid: 00e94a29a832e2c4b8c047239b2cbef8, type: 2}
   soundSettings: {fileID: 11400000, guid: 0ef3d79d4c4db2b4e840e74cb7e3f1d2, type: 2}
+  visualSettings: {fileID: 11400000, guid: b4e8c1a07d2f49ab9c6e3f1a8d5b7042, type: 2}
+  campfires: {fileID: 1965642107}
 --- !u!4 &1038553085
 Transform:
   m_ObjectHideFlags: 0
