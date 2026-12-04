@@ -109,7 +109,6 @@ public class TroopSystem : IUpdatable
     {
         UnitAnimations anims = troop.Config.Animations;
 
-        // Sin objetivo: quieta
         if (troop.Target == null || !troop.Target.IsAlive)
         {
             PlayIdle(troop);

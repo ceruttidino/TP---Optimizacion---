@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
-// Un solo tick mueve todas las luces de las fogatas. No se crean luces nuevas.
 public class AmbienceSystem : IUpdatable
 {
     private Light2D[] fires;

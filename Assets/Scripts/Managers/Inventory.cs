@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// cuántas tropas de cada tipo tenés.
 public class Inventory
 {
     private Dictionary<TroopConfig, int> counts = new Dictionary<TroopConfig, int>();
@@ -9,7 +8,7 @@ public class Inventory
     public int GetCount(TroopConfig troop)
     {
         int count;
-        counts.TryGetValue(troop, out count); // si no está, count queda en 0
+        counts.TryGetValue(troop, out count);
         return count;
     }
 

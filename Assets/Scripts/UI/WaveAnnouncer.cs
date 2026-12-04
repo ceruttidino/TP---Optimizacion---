@@ -1,24 +1,22 @@
 using TMPro;
 using UnityEngine;
 
-// NUEVO: texto grande en el centro ("WAVE 3") que aparece y se desvanece
 public class WaveAnnouncer : IUpdatable
 {
-    private const float Duration = 2f;    // cuánto dura en pantalla
-    private const float FadeTime = 0.5f;  // los últimos 0.5 s se va desvaneciendo
+    private const float Duration = 2f;
+    private const float FadeTime = 0.5f;
 
     private TextMeshProUGUI text;
     private float timer;
 
     public WaveAnnouncer(Transform canvas)
     {
-        // Creamos el texto por código, como hijo del Canvas (así no suma campos al UIManager)
         GameObject obj = new GameObject("WaveAnnouncement", typeof(RectTransform));
         obj.transform.SetParent(canvas, false);
-        obj.transform.SetAsFirstSibling(); // se dibuja detrás del HUD y del panel de pausa
+        obj.transform.SetAsFirstSibling();
 
         RectTransform rect = (RectTransform)obj.transform;
-        rect.anchorMin = new Vector2(0.5f, 0.65f);   // centrado, un poco arriba del medio
+        rect.anchorMin = new Vector2(0.5f, 0.65f);
         rect.anchorMax = new Vector2(0.5f, 0.65f);
         rect.sizeDelta = new Vector2(1400f, 200f);
         rect.anchoredPosition = Vector2.zero;
@@ -27,7 +25,7 @@ public class WaveAnnouncer : IUpdatable
         text.alignment = TextAlignmentOptions.Center;
         text.fontSize = 110;
         text.fontStyle = FontStyles.Bold;
-        text.raycastTarget = false; // importante: que no bloquee los clicks para colocar tropas
+        text.raycastTarget = false;
         text.enabled = false;
     }
 
@@ -51,7 +49,6 @@ public class WaveAnnouncer : IUpdatable
             return;
         }
 
-        // Opaco al principio; en los últimos FadeTime segundos se va apagando
         text.alpha = Mathf.Clamp01(timer / FadeTime);
     }
 }

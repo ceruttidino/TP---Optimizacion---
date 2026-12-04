@@ -5,8 +5,6 @@ public interface IGroundDust
     void Puff(Vector2 position);
 }
 
-// Efectos de sprite reutilizados. Cada sheet comparte textura y material,
-// así que todas las copias en pantalla entran en un solo batch.
 public class SpriteFxSystem : IUpdatable, IGroundDust
 {
     private const int Capacity = 40;

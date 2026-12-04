@@ -14,17 +14,13 @@ public class TargetingSystem : IUpdatable
         this.camera = camera;
     }
 
-    // Va en la lista LENTA del UpdateManager: no hace falta buscar objetivos todos los frames
     public void Tick(float deltaTime)
     {
         Rect visibleArea = GetVisibleArea();
 
-        // Cada tropa va hacia el enemigo vivo más cercano
         for (int i = 0; i < troops.Count; i++)
             troops[i].Target = FindClosestEnemy(troops[i].Position, visibleArea);
 
-        // Cada enemigo sin objetivo busca una tropa dentro de su rango de aggro.
-        // Si ya tiene una viva, la sigue hasta matarla.
         for (int i = 0; i < enemies.Count; i++)
         {
             Enemy enemy = enemies[i];
@@ -46,11 +42,9 @@ public class TargetingSystem : IUpdatable
             if (!enemy.IsAlive)
                 continue;
 
-            // si no se ve en pantalla, no cuenta
             if (!visibleArea.Contains(enemy.Position))
                 continue;
 
-            // sqrMagnitude = distancia al cuadrado. Sirve igual para comparar y es más barata (no calcula raíz)
             float distance = (enemy.Position - position).sqrMagnitude;
             if (distance < closestDistance)
             {

@@ -12,10 +12,9 @@ public enum GamePhase
 public class GameFlow
 {
     public GamePhase Phase { get; private set; }
-    public int CurrentWave { get; private set; } // 0 = primera wave
+    public int CurrentWave { get; private set; }
     public int TotalWaves { get; private set; }
 
-    // evento de cambio de gamephase
     public event Action<GamePhase> PhaseChanged;
 
     public GameFlow(int totalWaves)
@@ -53,7 +52,7 @@ public class GameFlow
     public void Retry()
     {
         if (Phase == GamePhase.Defeat)
-            SetPhase(GamePhase.Preparation); // misma wave, no se toca CurrentWave
+            SetPhase(GamePhase.Preparation);
     }
 
     private void SetPhase(GamePhase newPhase)

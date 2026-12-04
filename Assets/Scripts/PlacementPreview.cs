@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// el "fantasma" de la tropa que sigue al mouse + el círculo de su rango.
 public class PlacementPreview
 {
     private static readonly Color InvalidColor = new Color(1f, 0.2f, 0.2f, 0.5f);
@@ -14,7 +13,6 @@ public class PlacementPreview
 
     public PlacementPreview(Sprite rangeCircleSprite)
     {
-        // Se crean una sola vez al arrancar y después solo se mueven / prenden / apagan
         ghost = CreateRenderer("PlacementGhost", 5);
         range = CreateRenderer("PlacementRange", 4);
         range.sprite = rangeCircleSprite;
@@ -23,7 +21,6 @@ public class PlacementPreview
 
     public void Show(TroopConfig troop, Vector2 position, bool valid)
     {
-        // Si cambió la tropa elegida, copiamos su aspecto
         if (troop != currentTroop)
             CopyLook(troop);
 
@@ -47,7 +44,6 @@ public class PlacementPreview
     {
         currentTroop = troop;
 
-        // Mismo sprite, color y tamaño que el prefab de la tropa, pero semitransparente
         SpriteRenderer source = troop.Prefab.GetComponentInChildren<SpriteRenderer>();
         if (source != null)
         {
@@ -56,7 +52,6 @@ public class PlacementPreview
         }
         ghost.transform.localScale = troop.Prefab.transform.localScale;
 
-        // El círculo mide 1 unidad: lo escalamos al diámetro del rango de ataque
         float diameter = troop.AttackRange * 2f;
         range.transform.localScale = new Vector3(diameter, diameter, 1f);
     }

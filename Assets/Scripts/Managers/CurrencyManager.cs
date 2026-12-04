@@ -4,7 +4,7 @@ public class CurrencyManager
 {
     public int Money { get; private set; }
 
-    public event Action<int> Changed; // para la UI
+    public event Action<int> Changed;
 
     public CurrencyManager(int startingMoney)
     {

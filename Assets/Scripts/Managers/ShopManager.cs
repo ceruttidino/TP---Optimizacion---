@@ -26,7 +26,6 @@ public class ShopManager
         return true;
     }
 
-    // Cada nivel cuesta más: nivel 1 = UpgradeCost, nivel 2 = UpgradeCost*2, nivel 3 = UpgradeCost*3
     public int GetUpgradeCost(TroopConfig troop)
     {
         return troop.UpgradeCost * (troopUpgrades.GetLevel(troop) + 1);

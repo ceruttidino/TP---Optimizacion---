@@ -8,7 +8,7 @@ public class Nexus
     public float MaxHealth { get; private set; }
     public float Health { get; private set; }
 
-    public event Action Damaged;    // NUEVO: cada vez que recibe un golpe
+    public event Action Damaged;
     public event Action Destroyed;
 
     public Nexus(Vector2 position, float radius, float maxHealth)
@@ -25,7 +25,7 @@ public class Nexus
             return;
 
         Health -= amount;
-        Damaged?.Invoke();          // NUEVO
+        Damaged?.Invoke();
 
         if (Health <= 0f)
         {

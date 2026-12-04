@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// NUEVO: efectos de partículas con pool (explosiones, impactos)
 public class VfxSystem : IUpdatable
 {
-    // Un efecto que se está reproduciendo
     private class ActiveEffect
     {
         public ParticleSystem Particles;
@@ -16,7 +14,7 @@ public class VfxSystem : IUpdatable
     private CustomUpdateManager updateManager;
     private Dictionary<GameObject, Pool> pools = new Dictionary<GameObject, Pool>();
     private List<ActiveEffect> active = new List<ActiveEffect>();
-    private Stack<ActiveEffect> freeEntries = new Stack<ActiveEffect>(); // también reciclamos estos objetos: cero basura para el GC
+    private Stack<ActiveEffect> freeEntries = new Stack<ActiveEffect>();
 
     public VfxSystem(Transform poolParent, CustomUpdateManager updateManager)
     {
@@ -28,13 +26,12 @@ public class VfxSystem : IUpdatable
     public void Play(ParticleSystem prefab, Vector2 position)
     {
         if (prefab == null)
-            return; // sin efecto asignado: no hace nada
+            return;
 
         Pool pool = GetPool(prefab.gameObject);
         GameObject obj = pool.Get(position);
         ParticleSystem particles = obj.GetComponent<ParticleSystem>();
 
-        // Las partículas van a la misma velocidad que el juego (x1 / x2)
         ParticleSystem.MainModule main = particles.main;
         main.simulationSpeed = updateManager.TimeScale;
 
@@ -44,7 +41,7 @@ public class VfxSystem : IUpdatable
         ActiveEffect effect = freeEntries.Count > 0 ? freeEntries.Pop() : new ActiveEffect();
         effect.Particles = particles;
         effect.Pool = pool;
-        effect.TimeLeft = main.duration + main.startLifetime.constantMax; // cuánto tarda en terminar del todo
+        effect.TimeLeft = main.duration + main.startLifetime.constantMax;
         active.Add(effect);
     }
 
@@ -57,7 +54,6 @@ public class VfxSystem : IUpdatable
             if (effect.TimeLeft > 0f)
                 continue;
 
-            // Terminó: vuelve al pool
             effect.Particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             effect.Pool.Release(effect.Particles.gameObject);
             effect.Particles = null;
@@ -67,7 +63,6 @@ public class VfxSystem : IUpdatable
         }
     }
 
-    // Las partículas usan el reloj de Unity, no el nuestro: hay que pausarlas a mano
     private void OnPausedChanged(bool paused)
     {
         for (int i = 0; i < active.Count; i++)

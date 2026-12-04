@@ -154,7 +154,6 @@ public class Bootstrap : MonoBehaviour
         RemoveGameTick();
     }
 
-    // Único punto de entrada al Game Loop. No hay Update() en scripts propios.
     private static void OnGameTick()
     {
         if (current == null)
