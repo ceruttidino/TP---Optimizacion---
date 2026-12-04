@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class VfxSystem : IUpdatable
 {
+    private const int MaxActive = 12;
+
     private class ActiveEffect
     {
         public ParticleSystem Particles;
@@ -27,6 +29,9 @@ public class VfxSystem : IUpdatable
     {
         if (prefab == null)
             return;
+
+        while (active.Count >= MaxActive)
+            ReleaseAt(0);
 
         Pool pool = GetPool(prefab.gameObject);
         GameObject obj = pool.Get(position);
@@ -54,13 +59,19 @@ public class VfxSystem : IUpdatable
             if (effect.TimeLeft > 0f)
                 continue;
 
-            effect.Particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            effect.Pool.Release(effect.Particles.gameObject);
-            effect.Particles = null;
-            effect.Pool = null;
-            freeEntries.Push(effect);
-            active.RemoveAt(i);
+            ReleaseAt(i);
         }
+    }
+
+    private void ReleaseAt(int index)
+    {
+        ActiveEffect effect = active[index];
+        effect.Particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        effect.Pool.Release(effect.Particles.gameObject);
+        effect.Particles = null;
+        effect.Pool = null;
+        freeEntries.Push(effect);
+        active.RemoveAt(index);
     }
 
     private void OnPausedChanged(bool paused)
