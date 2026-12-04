@@ -3,8 +3,8 @@ using UnityEngine;
 
 public class BloodSystem
 {
-    private const int MaxSplats = 400;          
-    private const int DropletsPerSplat = 3;     
+    private const int MaxSplats = 80;
+    private const int DropletsPerSplat = 1;     
     private const int SortingOrder = -5;        
 
     private static readonly Color BloodColor = new Color32(0x5A, 0x0A, 0x0A, 0xD9);

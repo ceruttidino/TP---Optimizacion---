@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class DamageNumberSystem : IUpdatable
 {
-    private const int MaxActive = 150;
+    private const int MaxActive = 24;
     private const float Duration = 0.6f;
     private const float RiseSpeed = 1.5f;
     private const float BigHitThreshold = 10f;

@@ -98,7 +98,7 @@ public class UIManager : MonoBehaviour
         label.fontSharedMaterial = Popup.Title.fontSharedMaterial;
         label.fontSize = 22f;
         label.alignment = TMPro.TextAlignmentOptions.Center;
-        label.color = new Color(0.96f, 0.9f, 0.78f, 1f);
+        label.color = new Color(0.23f, 0.16f, 0.1f, 1f);
         label.raycastTarget = false;
         label.textWrappingMode = TMPro.TextWrappingModes.Normal;
 
